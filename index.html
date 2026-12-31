@@ -2004,7 +2004,8 @@
   // FIREBASE REALTIME DATABASE URL (Optional — for Online Multiplayer)
   // Paste your Firebase Realtime Database URL below so your Shortcut / friends
   // connect automatically without typing it (e.g. 'https://my-app-default-rtdb.firebaseio.com')
-  const DEFAULT_FIREBASE_URL = 'https://hand-and-foot-e2650-default-rtdb.firebaseio.com/';
+  const DEFAULT_FIREBASE_URL = 'https://hand-and-foot-e2650-default-rtdb.firebaseio.com';
+  const ROOM_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes of inactivity
   // =========================================================================
 
   // --- Constants & Rules ---
@@ -4268,6 +4269,7 @@
         mp.pendingPush = false;
         mp.pollEpoch++;
         currentRoomDoc.rev = Math.max(currentRoomDoc.rev || 0, mp.lastRev || 0) + 1;
+        currentRoomDoc.lastActivity = Date.now();
         currentRoomDoc.gameState = serializeStateForFirebase();
         mp.lastRev = currentRoomDoc.rev;
         await fbPut(mp.roomCode, currentRoomDoc);
@@ -4291,6 +4293,25 @@
       try {
         const doc = await fbGet(mp.roomCode);
         if (!mp.active || mp.pushing || myEpoch !== mp.pollEpoch) return;
+        if (doc && doc.lastActivity && (Date.now() - doc.lastActivity > ROOM_IDLE_TIMEOUT_MS)) {
+          const idleCode = mp.roomCode;
+          stopOnlineSync();
+          if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+          try { await fbDelete(idleCode); } catch (_) {}
+          saveActiveRoomSession('');
+          mp.active = false;
+          mp.isHost = false;
+          mp.roomCode = '';
+          currentRoomDoc = null;
+          gameStarted = false;
+          closeRulesModal();
+          closeScoreModal();
+          const badge = document.getElementById('onlinePill');
+          if (badge) badge.style.display = 'none';
+          showHomeView('menu');
+          showToast('Room closed automatically after 30 min of inactivity.');
+          return;
+        }
         if (!doc || doc.status === 'closed') {
           stopOnlineSync();
           if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
@@ -4446,6 +4467,7 @@
     currentRoomDoc.numSeats = targetNum;
     currentRoomDoc.seats = resized;
     currentRoomDoc.settings = { ...settings, pull22: 'off' };
+    currentRoomDoc.lastActivity = Date.now();
     currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
     renderLobbyRoom(currentRoomDoc);
     try { await fbPut(mp.roomCode, currentRoomDoc); } catch (_) {}
@@ -4510,6 +4532,7 @@
     seats[targetIdx] = { playerId: mp.playerId, name: mp.playerName };
     mp.mySeat = targetIdx;
     currentRoomDoc.seats = seats;
+    currentRoomDoc.lastActivity = Date.now();
     currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
     renderLobbyRoom(currentRoomDoc);
     try { await fbPut(mp.roomCode, currentRoomDoc); } catch (_) {}
@@ -4552,6 +4575,7 @@
       hostId: mp.playerId,
       status: 'lobby',
       rev: 1,
+      lastActivity: Date.now(),
       numSeats,
       settings: { ...settings, pull22: 'off' },
       seats,
@@ -4595,6 +4619,12 @@
         err.textContent = `Room "${code}" not found.`;
         return;
       }
+      if (doc.lastActivity && (Date.now() - doc.lastActivity > ROOM_IDLE_TIMEOUT_MS)) {
+        try { await fbDelete(code); } catch (_) {}
+        saveActiveRoomSession('');
+        err.textContent = `Room "${code}" expired after 30 min of inactivity.`;
+        return;
+      }
       const seats = normalizeSeats(doc);
       let seatIdx = seats.findIndex(s => s && s.playerId === mp.playerId);
       let reclaimedOldId = null;
@@ -4614,6 +4644,7 @@
       }
       seats[seatIdx] = { playerId: mp.playerId, name };
       doc.seats = seats;
+      doc.lastActivity = Date.now();
       doc.rev = (doc.rev || 0) + 1;
       await fbPut(code, doc);
 
@@ -4650,6 +4681,7 @@
       startRound(state.round + 1);
       settings.pull22 = prevPull;
       currentRoomDoc.rev = Math.max(currentRoomDoc.rev || 0, mp.lastRev || 0) + 1;
+      currentRoomDoc.lastActivity = Date.now();
       currentRoomDoc.gameState = serializeStateForFirebase();
       mp.lastRev = currentRoomDoc.rev;
       renderAll();
@@ -4713,6 +4745,7 @@
       currentRoomDoc.status = 'playing';
       currentRoomDoc.settings = { ...settings, pull22: 'off' };
       currentRoomDoc.rev = Math.max(currentRoomDoc.rev || 0, mp.lastRev || 0) + 1;
+      currentRoomDoc.lastActivity = Date.now();
       currentRoomDoc.gameState = serializeStateForFirebase();
       mp.lastRev = currentRoomDoc.rev;
       gameStarted = true;
