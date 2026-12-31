@@ -578,6 +578,36 @@
     background: linear-gradient(135deg, #f87171, #dc2626);
     color: #fff;
   }
+  .btn-danger {
+    background: linear-gradient(180deg, #d64545, #a92828);
+    color: #fff;
+    border: 1px solid rgba(255, 160, 160, 0.35);
+  }
+  .btn-danger:active { transform: scale(0.97); }
+  .lobby-rules-card {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .lobby-rules-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    margin-bottom: 6px;
+  }
+  .lobby-rules-card .setting-row {
+    padding: 7px 0;
+  }
+  .lobby-rules-card .setting-label {
+    font-size: 13px;
+  }
+  .lobby-rules-card .setting-sub {
+    font-size: 11px;
+  }
   .btn-ghost {
     background: rgba(255,255,255,0.11);
     color: #f4f7f5;
@@ -1548,9 +1578,86 @@
         </div>
         <p style="font-size:12px;color:#b7d6c5;margin:0 0 8px;">Tap any open seat to switch teams. Unclaimed seats auto-fill with <strong>Smart AI</strong>.</p>
         <div class="seat-grid" id="lobbySeats"></div>
-        <div id="lobbyStatus" style="font-size:12px;color:var(--gold-bright);text-align:center;font-weight:700;"></div>
+        <div id="lobbyStatus" style="font-size:12px;color:var(--gold-bright);text-align:center;font-weight:700;margin-top:4px;"></div>
+
+        <div class="lobby-rules-card" id="lobbyHostRules" style="display:none;">
+          <div class="lobby-rules-title">Room Rules &amp; Mode (Host)</div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Players / Mode</div>
+              <div class="setting-sub">1v1 = 5 decks • 2v2 = 10 decks</div>
+            </div>
+            <select class="setting-select" id="lobbyMode">
+              <option value="2v2">2v2 (4 Players)</option>
+              <option value="1v1">1v1 (2 Players)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Cards per Hand &amp; Foot</div>
+            </div>
+            <select class="setting-select" id="lobbyDeal">
+              <option value="11">11 Cards (22 total)</option>
+              <option value="13">13 Cards (26 total)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Discard Pile Pickup</div>
+            </div>
+            <select class="setting-select" id="lobbyDiscard">
+              <option value="none">Draw 2 Only</option>
+              <option value="7">Top 7 Cards</option>
+              <option value="all">Entire Pile</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Books to Go Out</div>
+            </div>
+            <select class="setting-select" id="lobbyGoOut">
+              <option value="2red_2black">2 Red + 2 Black</option>
+              <option value="clean_dirty">1 Red + 1 Black</option>
+              <option value="any2">Any 2 Books</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">3s Penalty</div>
+            </div>
+            <select class="setting-select" id="lobbyRed3">
+              <option value="all300">All 3s = -300 pts</option>
+              <option value="red100">Red 3s = -100 pts</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">AI Difficulty</div>
+            </div>
+            <select class="setting-select" id="lobbyAI">
+              <option value="smart">Smart (Harder)</option>
+              <option value="casual">Casual</option>
+            </select>
+          </div>
+          <div class="setting-row" style="border-bottom:none;padding-bottom:2px;">
+            <div>
+              <div class="setting-label">Bot Turn Speed</div>
+            </div>
+            <select class="setting-select" id="lobbySpeed">
+              <option value="normal">Normal</option>
+              <option value="slow">Slow</option>
+              <option value="fast">Fast</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lobby-rules-card" id="lobbyGuestRules" style="display:none;">
+          <div class="lobby-rules-title">Room Rules (Set by Host)</div>
+          <div id="lobbyGuestRulesText" style="font-size:12px;color:#d6ece0;line-height:1.45;"></div>
+        </div>
       </div>
       <div class="screen-footer">
+        <button class="btn btn-danger" id="lobbyCloseBtn" style="display:none;">Close Room</button>
         <button class="btn btn-ghost" id="lobbyLeaveBtn">Leave Room</button>
         <button class="btn btn-gold" id="lobbyStartBtn" style="display:none;">Deal &amp; Start →</button>
       </div>
@@ -1815,6 +1922,11 @@
             <option value="on">On (+100 bonus)</option>
             <option value="off">Off (Auto-deal)</option>
           </select>
+        </div>
+        <div id="mpMidGameControls" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--gold-bright);margin-bottom:8px;">Online Room Controls</div>
+          <button class="btn btn-danger" id="midGameCloseRoomBtn" style="width:100%;display:none;">Close Room for Everyone</button>
+          <button class="btn btn-ghost" id="midGameLeaveRoomBtn" style="width:100%;display:none;">Leave Online Room</button>
         </div>
       </div>
 
@@ -3460,6 +3572,19 @@
     document.getElementById('optAI').value = settings.aiLevel;
     document.getElementById('optSpeed').value = settings.botSpeed;
     document.getElementById('optPull22').value = settings.pull22;
+    const mpBox = document.getElementById('mpMidGameControls');
+    const closeBtn = document.getElementById('midGameCloseRoomBtn');
+    const leaveBtn = document.getElementById('midGameLeaveRoomBtn');
+    const applyBtn = document.getElementById('applyNewGameBtn');
+    if (mp.active) {
+      mpBox.style.display = '';
+      closeBtn.style.display = mp.isHost ? '' : 'none';
+      leaveBtn.style.display = mp.isHost ? 'none' : '';
+      applyBtn.style.display = mp.isHost ? '' : 'none';
+    } else {
+      mpBox.style.display = 'none';
+      applyBtn.style.display = '';
+    }
     document.getElementById('rulesModal').classList.add('open');
   }
   function closeRulesModal() {
@@ -3588,8 +3713,30 @@
     settings.pull22 = document.getElementById('optPull22').value;
     saveSettings();
     closeRulesModal();
-    newGame();
-    showToast('Started new game with updated rules.');
+    if (mp.active && mp.isHost && currentRoomDoc) {
+      const targetNum = settings.mode === '1v1' ? 2 : 4;
+      const oldSeats = normalizeSeats(currentRoomDoc);
+      const resized = new Array(targetNum).fill(null);
+      for (let i = 0; i < Math.min(oldSeats.length, targetNum); i++) resized[i] = oldSeats[i];
+      if (targetNum === 2) {
+        for (let i = 2; i < oldSeats.length; i++) {
+          if (oldSeats[i]) {
+            const free = resized.findIndex(x => !x);
+            if (free >= 0) resized[free] = oldSeats[i];
+          }
+        }
+      }
+      const myNewIdx = resized.findIndex(x => x && x.playerId === mp.playerId);
+      if (myNewIdx >= 0) mp.mySeat = myNewIdx;
+      currentRoomDoc.numSeats = targetNum;
+      currentRoomDoc.seats = resized;
+      currentRoomDoc.settings = { ...settings, pull22: 'off' };
+      hostStartOnlineMatch();
+      showToast(`Restarted online room in ${settings.mode.toUpperCase()} mode.`);
+    } else {
+      newGame();
+      showToast('Started new game with updated rules.');
+    }
   });
 
   document.getElementById('scorePillBtn').addEventListener('click', () => openScoreModal(false));
@@ -3957,6 +4104,12 @@
     return await res.json();
   }
 
+  async function fbDelete(code) {
+    const res = await fetch(fbRoomUrl(code), { method: 'DELETE' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return true;
+  }
+
   function serializeStateForFirebase() {
     return {
       round: state.round,
@@ -4052,14 +4205,31 @@
       if (!mp.active || mp.pushing) return;
       try {
         const doc = await fbGet(mp.roomCode);
-        if (!doc) return;
+        if (!doc || doc.status === 'closed') {
+          stopOnlineSync();
+          if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+          mp.active = false;
+          mp.isHost = false;
+          mp.roomCode = '';
+          currentRoomDoc = null;
+          gameStarted = false;
+          closeRulesModal();
+          const badge = document.getElementById('onlinePill');
+          if (badge) badge.style.display = 'none';
+          showHomeView('menu');
+          showToast('The host closed the room.');
+          return;
+        }
         currentRoomDoc = doc;
         if (doc.status === 'lobby') {
           renderLobbyRoom(doc);
         } else if (doc.status === 'playing') {
+          if (doc.settings) Object.assign(settings, doc.settings);
+          const seatsNow = normalizeSeats(doc);
+          const myNewSeat = seatsNow.findIndex(x => x && x.playerId === mp.playerId);
+          if (myNewSeat >= 0) mp.mySeat = myNewSeat;
           if (!gameStarted) {
             gameStarted = true;
-            if (doc.settings) Object.assign(settings, doc.settings);
             closeHomeOverlay();
           }
           if (doc.rev !== mp.lastRev) {
@@ -4118,14 +4288,120 @@
     });
 
     const startBtn = document.getElementById('lobbyStartBtn');
+    const closeBtn = document.getElementById('lobbyCloseBtn');
+    const leaveBtn = document.getElementById('lobbyLeaveBtn');
     const statusEl = document.getElementById('lobbyStatus');
+    const hostRulesEl = document.getElementById('lobbyHostRules');
+    const guestRulesEl = document.getElementById('lobbyGuestRules');
+    const roomSettings = doc.settings || settings;
+
     if (mp.isHost) {
       startBtn.style.display = '';
-      statusEl.textContent = 'Share the room code with friends, then tap Deal & Start!';
+      closeBtn.style.display = '';
+      leaveBtn.style.display = 'none';
+      hostRulesEl.style.display = '';
+      guestRulesEl.style.display = 'none';
+      document.getElementById('lobbyMode').value = roomSettings.mode || '2v2';
+      document.getElementById('lobbyDeal').value = String(roomSettings.dealCount || 11);
+      document.getElementById('lobbyDiscard').value = roomSettings.discardRule || 'none';
+      document.getElementById('lobbyGoOut').value = roomSettings.goOutRule || '2red_2black';
+      document.getElementById('lobbyRed3').value = roomSettings.threeRule || 'all300';
+      document.getElementById('lobbyAI').value = roomSettings.aiLevel || 'smart';
+      document.getElementById('lobbySpeed').value = roomSettings.botSpeed || 'normal';
+      statusEl.textContent = 'Share the code or invite link, set your rules below, then tap Deal & Start!';
     } else {
       startBtn.style.display = 'none';
+      closeBtn.style.display = 'none';
+      leaveBtn.style.display = '';
+      hostRulesEl.style.display = 'none';
+      guestRulesEl.style.display = '';
+      const modeLbl = roomSettings.mode === '1v1' ? '1v1 (2 Players • 5 Decks)' : '2v2 (4 Players • 10 Decks)';
+      const discLbl = roomSettings.discardRule === 'all' ? 'Entire Discard Pile' : (roomSettings.discardRule === '7' ? 'Top 7 Discard' : 'Draw 2 Only');
+      const goLbl = roomSettings.goOutRule === 'any2' ? 'Any 2 Books' : (roomSettings.goOutRule === 'clean_dirty' ? '1 Red + 1 Black' : '2 Red + 2 Black');
+      const threeLbl = roomSettings.threeRule === 'red100' ? 'Red 3s = -100' : 'All 3s = -300';
+      document.getElementById('lobbyGuestRulesText').textContent =
+        `${modeLbl} • ${roomSettings.dealCount || 11} cards • ${discLbl} • Go Out: ${goLbl} • ${threeLbl}`;
       statusEl.textContent = 'Waiting for host to start the match...';
     }
+  }
+
+  async function updateLobbySettingsFromHost() {
+    if (!mp.isHost || !currentRoomDoc || currentRoomDoc.status !== 'lobby') return;
+    const newMode = document.getElementById('lobbyMode').value;
+    settings.mode = newMode;
+    settings.dealCount = parseInt(document.getElementById('lobbyDeal').value, 10);
+    settings.discardRule = document.getElementById('lobbyDiscard').value;
+    settings.goOutRule = document.getElementById('lobbyGoOut').value;
+    settings.threeRule = document.getElementById('lobbyRed3').value;
+    settings.aiLevel = document.getElementById('lobbyAI').value;
+    settings.botSpeed = document.getElementById('lobbySpeed').value;
+    saveSettings();
+
+    const targetNum = newMode === '1v1' ? 2 : 4;
+    const oldSeats = normalizeSeats(currentRoomDoc);
+    const resized = new Array(targetNum).fill(null);
+    for (let i = 0; i < Math.min(oldSeats.length, targetNum); i++) resized[i] = oldSeats[i];
+    if (targetNum === 2) {
+      for (let i = 2; i < oldSeats.length; i++) {
+        if (oldSeats[i]) {
+          const free = resized.findIndex(x => !x);
+          if (free >= 0) resized[free] = oldSeats[i];
+        }
+      }
+    }
+    const myNewIdx = resized.findIndex(x => x && x.playerId === mp.playerId);
+    if (myNewIdx >= 0) mp.mySeat = myNewIdx;
+
+    currentRoomDoc.numSeats = targetNum;
+    currentRoomDoc.seats = resized;
+    currentRoomDoc.settings = { ...settings, pull22: 'off' };
+    currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
+    renderLobbyRoom(currentRoomDoc);
+    try { await fbPut(mp.roomCode, currentRoomDoc); } catch (_) {}
+  }
+
+  async function closeOnlineRoom() {
+    const code = mp.roomCode;
+    stopOnlineSync();
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    if (code && mp.dbUrl) {
+      try { await fbDelete(code); } catch (_) {}
+    }
+    mp.active = false;
+    mp.isHost = false;
+    mp.roomCode = '';
+    currentRoomDoc = null;
+    gameStarted = false;
+    closeRulesModal();
+    const badge = document.getElementById('onlinePill');
+    if (badge) badge.style.display = 'none';
+    showHomeView('menu');
+    showToast('Room closed for all players.');
+  }
+
+  async function leaveOnlineRoom() {
+    const code = mp.roomCode;
+    stopOnlineSync();
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    if (code && mp.dbUrl && currentRoomDoc && currentRoomDoc.status === 'lobby') {
+      const seats = normalizeSeats(currentRoomDoc);
+      for (let i = 0; i < seats.length; i++) {
+        if (seats[i] && seats[i].playerId === mp.playerId) seats[i] = null;
+      }
+      currentRoomDoc.seats = seats;
+      currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
+      try { await fbPut(code, currentRoomDoc); } catch (_) {}
+    }
+    mp.active = false;
+    mp.isHost = false;
+    mp.roomCode = '';
+    currentRoomDoc = null;
+    gameStarted = false;
+    closeRulesModal();
+    const badge = document.getElementById('onlinePill');
+    if (badge) badge.style.display = 'none';
+    showHomeView('menu');
+    showToast('Left the online room.');
   }
 
   async function claimLobbySeat(targetIdx) {
@@ -4311,8 +4587,18 @@
   document.getElementById('mpCreateBtn').addEventListener('click', () => { sfx.tap(); createOnlineRoom(); });
   document.getElementById('mpJoinBtn').addEventListener('click', () => { sfx.tap(); joinOnlineRoom(); });
   document.getElementById('lobbyStartBtn').addEventListener('click', () => { sfx.tap(); hostStartOnlineMatch(); });
-  document.getElementById('lobbyLeaveBtn').addEventListener('click', () => { sfx.tap(); stopOnlineSync(); mp.active = false; showHomeView('menu'); });
-  document.getElementById('lobbyLeaveXBtn').addEventListener('click', () => { sfx.tap(); stopOnlineSync(); mp.active = false; showHomeView('menu'); });
+  document.getElementById('lobbyCloseBtn').addEventListener('click', () => { sfx.tap(); closeOnlineRoom(); });
+  document.getElementById('lobbyLeaveBtn').addEventListener('click', () => { sfx.tap(); leaveOnlineRoom(); });
+  document.getElementById('lobbyLeaveXBtn').addEventListener('click', () => {
+    sfx.tap();
+    if (mp.isHost) closeOnlineRoom();
+    else leaveOnlineRoom();
+  });
+  document.getElementById('midGameCloseRoomBtn').addEventListener('click', () => { sfx.tap(); closeOnlineRoom(); });
+  document.getElementById('midGameLeaveRoomBtn').addEventListener('click', () => { sfx.tap(); leaveOnlineRoom(); });
+  ['lobbyMode', 'lobbyDeal', 'lobbyDiscard', 'lobbyGoOut', 'lobbyRed3', 'lobbyAI', 'lobbySpeed'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => { sfx.tap(); updateLobbySettingsFromHost(); });
+  });
   function copyTextToClipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).catch(() => {
