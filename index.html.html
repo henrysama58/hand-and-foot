@@ -1,0 +1,4318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Hand &amp; Foot — Card Game</title>
+<style>
+  :root {
+    --felt-dark: #0b2e1f;
+    --felt-mid: #124730;
+    --felt-light: #1a5c3f;
+    --gold: #e6b84c;
+    --gold-bright: #ffd670;
+    --gold-dim: #9e7a28;
+    --cream: #fcfaf2;
+    --ink: #1a1d24;
+    --red: #c92a2a;
+    --black: #1e2430;
+    --wild: #6f42c1;
+    --panel: rgba(8, 28, 19, 0.84);
+    --panel-border: rgba(230, 184, 76, 0.28);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(ellipse at 50% 35%, var(--felt-light) 0%, var(--felt-mid) 52%, var(--felt-dark) 100%);
+    color: #f4f7f5;
+    touch-action: manipulation;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(rgba(255,255,255,0.03) 1px, transparent 0),
+      radial-gradient(rgba(0,0,0,0.08) 1px, transparent 0);
+    background-size: 16px 16px;
+    background-position: 0 0, 8px 8px;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* Top Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(6, 22, 15, 0.78);
+    border-bottom: 1px solid var(--panel-border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    flex-shrink: 0;
+  }
+
+  .brand-round {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .round-pill {
+    background: linear-gradient(135deg, var(--gold), #c89427);
+    color: #1a1203;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    letter-spacing: 0.2px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+  }
+
+  .min-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: #d7e8de;
+    white-space: nowrap;
+  }
+
+  .score-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .score-pill:active { background: rgba(255,255,255,0.16); }
+  .score-us { color: #7ef2b1; }
+  .score-them { color: #ff9c9c; }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.08);
+    color: #f4f7f5;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .icon-btn:active { transform: scale(0.93); background: rgba(255,255,255,0.18); }
+
+  /* Players Strip */
+  .players-strip {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px 4px;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .player-chip {
+    flex: 1;
+    min-width: 0;
+    max-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    background: rgba(7, 26, 17, 0.72);
+    border: 1px solid rgba(255,255,255,0.1);
+    font-size: 11px;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .p-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-width: 0;
+  }
+  .player-chip.active {
+    border-color: var(--gold);
+    background: rgba(34, 92, 63, 0.85);
+    box-shadow: 0 0 0 2px rgba(230, 184, 76, 0.28);
+  }
+  .player-chip.partner {
+    border-left: 3px solid #52d68a;
+  }
+  .player-chip.opp {
+    border-left: 3px solid #f06a6a;
+  }
+
+  .p-name {
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .p-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .stage-tag {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .stage-hand { background: rgba(255,255,255,0.14); color: #e2f2e8; }
+  .stage-foot { background: rgba(230,184,76,0.28); color: var(--gold-bright); }
+  .card-count {
+    font-weight: 800;
+    color: #fff;
+    min-width: 16px;
+    text-align: right;
+  }
+  .last-disc-tag {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--cream);
+    color: var(--black);
+    border: 1px solid #cfc9b6;
+    line-height: 1.2;
+  }
+  .last-disc-tag.is-red { color: var(--red); }
+  .last-disc-tag.is-wild { color: var(--wild); border-color: #b794f4; }
+  @keyframes discardPop {
+    0% { transform: scale(1.16) translateY(-6px); box-shadow: 0 0 0 3px var(--gold-bright), 0 8px 18px rgba(0,0,0,0.55); }
+    100% { transform: scale(1) translateY(0); }
+  }
+  .discard-pop { animation: discardPop 0.21s cubic-bezier(.2,.8,.2,1); }
+
+  /* Center Table: Piles + Books */
+  .table-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px 10px 6px;
+    overflow: hidden;
+  }
+
+  /* Status Banner */
+  .status-banner {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #e6f5ec;
+    background: rgba(6, 22, 15, 0.62);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 999px;
+    padding: 5px 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+  }
+  .status-banner.highlight {
+    border-color: rgba(230, 184, 76, 0.55);
+    color: var(--gold-bright);
+  }
+
+  /* Center Piles Row */
+  .piles-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 4px 2px;
+    flex-shrink: 0;
+  }
+
+  .pile-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .pile-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #b7d6c5;
+  }
+
+  .pile-card {
+    position: relative;
+    width: 66px;
+    height: 92px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: transform 0.14s, box-shadow 0.14s;
+  }
+  .pile-card:active { transform: scale(0.95); }
+
+  .stock-card {
+    background:
+      repeating-linear-gradient(45deg, #1b3d7a 0, #1b3d7a 4px, #153163 4px, #153163 8px);
+    border: 2.5px solid #e9effa;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.45), 3px 3px 0 #d5dfef, 5px 5px 0 rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+  .stock-card.can-draw {
+    box-shadow: 0 0 0 3px var(--gold), 0 6px 14px rgba(0,0,0,0.45);
+    animation: pulseGold 1.6s infinite;
+  }
+  .stock-count {
+    background: rgba(0,0,0,0.65);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    border: 1px solid rgba(255,255,255,0.28);
+  }
+  .stock-sub {
+    font-size: 9px;
+    font-weight: 700;
+    margin-top: 3px;
+    color: #dbe8ff;
+    text-transform: uppercase;
+  }
+
+  .discard-slot {
+    width: 66px;
+    height: 92px;
+    border-radius: 9px;
+    border: 2px dashed rgba(255,255,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.35);
+    font-size: 11px;
+    font-weight: 700;
+    position: relative;
+  }
+  .discard-slot.can-pick .card-face {
+    box-shadow: 0 0 0 3px #52d68a, 0 6px 14px rgba(0,0,0,0.45);
+  }
+  .discard-badge {
+    position: absolute;
+    top: -7px;
+    right: -8px;
+    background: #14221b;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    z-index: 4;
+  }
+  .blocked-badge {
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2b2d38;
+    color: #ffd670;
+    border: 1px solid rgba(255,214,112,0.5);
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+    z-index: 4;
+  }
+
+  .team-reqs {
+    flex: 1;
+    min-width: 148px;
+    max-width: 240px;
+    min-height: 104px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    background: rgba(6, 22, 15, 0.62);
+    border: 1px solid rgba(230, 184, 76, 0.22);
+    border-radius: 12px;
+    padding: 10px 13px;
+    font-size: 13px;
+    box-shadow: inset 0 1px 6px rgba(0,0,0,0.28);
+  }
+  .req-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .req-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+  }
+  .dot-clean { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+  .dot-dirty { background: #334155; border: 1px solid #cbd5e1; }
+  .req-ok { color: #7ef2b1; font-weight: 800; }
+  .req-no { color: #9db8aa; font-weight: 600; }
+
+  /* Books Area */
+  .books-panel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: rgba(6, 22, 15, 0.52);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .books-tabs {
+    display: flex;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    flex-shrink: 0;
+  }
+  .books-tab {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    background: transparent;
+    border: none;
+    color: #9ec0ae;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .books-tab.active {
+    background: rgba(230, 184, 76, 0.16);
+    color: var(--gold-bright);
+    box-shadow: inset 0 -2px 0 var(--gold);
+  }
+
+  .books-grid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 7px;
+  }
+
+  .books-empty {
+    width: 100%;
+    text-align: center;
+    padding: 18px 10px;
+    color: rgba(215, 235, 224, 0.55);
+    font-size: 12px;
+  }
+
+  .book-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 68px;
+    min-height: 76px;
+    padding: 6px 5px;
+    border-radius: 9px;
+    background: var(--cream);
+    color: var(--ink);
+    border: 2px solid #d5d1c3;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+  }
+  .book-tile:active { transform: scale(0.95); }
+  .book-tile.staged {
+    border-color: var(--gold);
+    background: #fff9e6;
+    box-shadow: 0 0 0 2px rgba(230,184,76,0.45);
+  }
+  .book-tile.clean-done {
+    background: linear-gradient(160deg, #b91c1c, #7f1d1d);
+    color: #fff;
+    border-color: #fca5a5;
+  }
+  .book-tile.dirty-done {
+    background: linear-gradient(160deg, #334155, #0f172a);
+    color: #fff;
+    border-color: #94a3b8;
+  }
+  .book-tile.can-add {
+    border-color: #22c55e;
+    box-shadow: 0 0 0 2.5px rgba(34, 197, 94, 0.55), 0 4px 10px rgba(0,0,0,0.35);
+  }
+
+  .book-rank {
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .book-count {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(0,0,0,0.09);
+  }
+  .book-tile.clean-done .book-count,
+  .book-tile.dirty-done .book-count {
+    background: rgba(255,255,255,0.2);
+  }
+  .book-tag {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    opacity: 0.85;
+  }
+
+  /* Action Bar */
+  .action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px 4px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.1s, opacity 0.15s, background 0.15s;
+    min-height: 38px;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.95); }
+  .btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+    color: #1c1303;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+  }
+  .btn-green {
+    background: linear-gradient(135deg, #34d399, #10b981);
+    color: #05261a;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+  }
+  .btn-red {
+    background: linear-gradient(135deg, #f87171, #dc2626);
+    color: #fff;
+  }
+  .btn-ghost {
+    background: rgba(255,255,255,0.11);
+    color: #f4f7f5;
+    border: 1px solid rgba(255,255,255,0.16);
+  }
+
+  /* Hand Dock */
+  .hand-dock {
+    background: linear-gradient(180deg, rgba(7, 25, 17, 0.78), rgba(4, 16, 11, 0.96));
+    border-top: 1px solid var(--panel-border);
+    padding: 6px 8px 10px;
+    flex-shrink: 0;
+  }
+
+  .hand-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 6px;
+    font-size: 11px;
+  }
+
+  .hand-badge-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hand-stage-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+  }
+  .hand-stage-pill.in-foot {
+    background: rgba(230, 184, 76, 0.25);
+    color: var(--gold-bright);
+    border: 1px solid rgba(230,184,76,0.5);
+  }
+  .foot-reserve {
+    color: #a9cbb8;
+    font-weight: 600;
+  }
+
+  .hand-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mini-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #e6f4ec;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .mini-btn:active { background: rgba(255,255,255,0.2); }
+
+  .hand-scroll {
+    display: flex;
+    align-items: flex-end;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 8px 4px;
+    min-height: 112px;
+    scrollbar-width: none;
+  }
+  .hand-scroll::-webkit-scrollbar { display: none; }
+
+  /* Playing Cards */
+  .card-face {
+    position: relative;
+    width: 60px;
+    height: 86px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: var(--cream);
+    border: 1.5px solid #cfcab8;
+    box-shadow: -2px 2px 6px rgba(0,0,0,0.38);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4px 5px;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(.2,.8,.2,1), box-shadow 0.14s, border-color 0.14s;
+  }
+
+  .hand-scroll .card-face {
+    margin-left: -18px;
+  }
+  .hand-scroll .card-face:first-child {
+    margin-left: 0;
+  }
+
+  .card-face.selected {
+    transform: translateY(-14px);
+    border: 2px solid var(--gold-bright);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.5), 0 0 0 2px rgba(255, 214, 112, 0.45);
+    z-index: 10;
+  }
+  .card-face.must-meld {
+    border: 2px solid #34d399;
+    box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.5);
+  }
+
+  .card-red { color: var(--red); }
+  .card-black { color: var(--black); }
+  .card-wild {
+    background: linear-gradient(155deg, #fffdf5 0%, #f5eeff 100%);
+    border-color: #b794f4;
+    color: var(--wild);
+  }
+  .card-bad3 {
+    background: linear-gradient(155deg, #fff5f5 0%, #ffe0e0 100%);
+    border-color: #ef4444;
+    color: #b91c1c;
+  }
+  .card-black3 {
+    background: linear-gradient(155deg, #f1f5f9 0%, #e2e8f0 100%);
+    border-color: #94a3b8;
+    color: #1e293b;
+  }
+
+  .card-corner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1;
+  }
+  .card-rank {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+  }
+  .card-suit {
+    font-size: 13px;
+    margin-top: 1px;
+  }
+  .card-center {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 26px;
+    line-height: 1;
+    opacity: 0.9;
+  }
+  .card-pts {
+    align-self: flex-end;
+    font-size: 9px;
+    font-weight: 800;
+    opacity: 0.72;
+  }
+  .wild-pill {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    font-size: 8px;
+    font-weight: 900;
+    background: var(--wild);
+    color: #fff;
+    padding: 1px 4px;
+    border-radius: 3px;
+    letter-spacing: 0.2px;
+  }
+  .bad-pill {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    font-size: 8px;
+    font-weight: 900;
+    background: #dc2626;
+    color: #fff;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  .pile-card.card-face {
+    width: 66px;
+    height: 92px;
+    margin-left: 0;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: calc(var(--safe-top) + 56px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: rgba(15, 23, 20, 0.95);
+    color: #fff;
+    border: 1px solid var(--gold);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 60;
+    max-width: 90vw;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.74);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    max-height: 86dvh;
+    background: #102a1d;
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.65);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    background: rgba(6, 20, 13, 0.65);
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    margin: 0;
+  }
+  .modal-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #e1efe7;
+  }
+  .modal-footer {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: rgba(6, 20, 13, 0.5);
+  }
+
+  .score-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px;
+    font-size: 13px;
+  }
+  .score-table th, .score-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.09);
+    text-align: right;
+  }
+  .score-table th:first-child, .score-table td:first-child {
+    text-align: left;
+  }
+  .score-table th {
+    color: #a9cbb8;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .score-total-row td {
+    font-weight: 900;
+    color: var(--gold-bright);
+    border-top: 1px solid rgba(230,184,76,0.4);
+    font-size: 14px;
+  }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label {
+    font-weight: 700;
+    font-size: 13px;
+    color: #fff;
+  }
+  .setting-sub {
+    font-size: 11px;
+    color: #9ec0ae;
+  }
+  .setting-select {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .setting-select option {
+    background: #102a1d;
+    color: #fff;
+  }
+
+  .rules-list {
+    padding-left: 18px;
+    margin: 6px 0 12px;
+  }
+  .rules-list li {
+    margin-bottom: 5px;
+  }
+
+  .modal-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .modal-tab {
+    flex: 1;
+    padding: 7px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    color: #b7d6c5;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .modal-tab.active {
+    background: rgba(230,184,76,0.2);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  /* Pull 22 Challenge UI */
+  .pull-arena {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    text-align: center;
+  }
+  .deck-meter-wrap {
+    width: 100%;
+    height: 22px;
+    background: rgba(0,0,0,0.45);
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.18);
+    overflow: hidden;
+    position: relative;
+  }
+  .deck-meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #34d399, var(--gold-bright));
+    transition: width 0.05s linear;
+  }
+  .deck-meter-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 52%;
+    width: 12%;
+    border-left: 1px dashed rgba(255,255,255,0.35);
+    border-right: 1px dashed rgba(255,255,255,0.35);
+    pointer-events: none;
+  }
+  .pull-hold-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 800;
+    border: 2px solid var(--gold-bright);
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+    color: #1c1303;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    touch-action: none;
+  }
+  .pull-hold-btn:active {
+    transform: scale(0.97);
+  }
+  .pull-result {
+    font-size: 15px;
+    font-weight: 800;
+    min-height: 24px;
+    color: var(--gold-bright);
+  }
+
+  
+  /* Home, Pre-Game Setup & How-To Overlay */
+  .screen-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: radial-gradient(ellipse at 50% 28%, var(--felt-light) 0%, var(--felt-mid) 52%, var(--felt-dark) 100%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .screen-overlay.open { display: flex; }
+
+  .home-card {
+    width: 100%;
+    max-width: 440px;
+    max-height: 90dvh;
+    background: rgba(8, 28, 19, 0.88);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .home-hero {
+    padding: 28px 22px 22px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .card-fan {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 76px;
+    margin-bottom: 4px;
+  }
+  .fan-mini {
+    width: 46px;
+    height: 64px;
+    border-radius: 7px;
+    background: var(--cream);
+    border: 1.5px solid #d5d1c3;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+  .fan-mini.f1 { transform: rotate(-16deg) translateX(12px) translateY(4px); color: var(--red); }
+  .fan-mini.f2 { transform: rotate(0deg) translateY(-4px); z-index: 2; color: var(--wild); background: linear-gradient(155deg,#fffdf5,#f5eeff); border-color:#b794f4; }
+  .fan-mini.f3 { transform: rotate(16deg) translateX(-12px) translateY(4px); color: var(--black); }
+
+  .home-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -0.4px;
+    color: var(--gold-bright);
+  }
+  .home-sub {
+    margin: 0;
+    font-size: 13px;
+    color: #c2dfd0;
+    line-height: 1.4;
+  }
+
+  .home-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .home-btn {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 15px;
+    border-radius: 12px;
+  }
+
+  .screen-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    background: rgba(6, 20, 13, 0.65);
+    flex-shrink: 0;
+  }
+  .screen-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #e1efe7;
+  }
+  .screen-footer {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(6, 20, 13, 0.5);
+    flex-shrink: 0;
+  }
+
+  /* Interactive Visual UI Guide (Home Mini-Table + Live Table Overlay) */
+  .ui-hint {
+    text-align: center;
+    font-size: 11px;
+    color: #b7d6c5;
+    margin: 0 0 8px;
+  }
+  .mini-table {
+    background: radial-gradient(ellipse at 50% 40%, #19593c 0%, #0d3624 100%);
+    border: 1.5px solid rgba(230, 184, 76, 0.35);
+    border-radius: 14px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.35);
+  }
+  .mt-row {
+    display: flex;
+    gap: 6px;
+  }
+  .mt-zone {
+    flex: 1;
+    border: 1.5px dashed rgba(255,255,255,0.28);
+    border-radius: 8px;
+    background: rgba(6, 22, 15, 0.52);
+    color: #e2f2e8;
+    padding: 7px 6px;
+    font-size: 10px;
+    font-weight: 800;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .mt-zone:active { transform: scale(0.97); }
+  .mt-zone.active {
+    border-style: solid;
+    border-color: var(--gold-bright);
+    background: rgba(230, 184, 76, 0.22);
+    color: var(--gold-bright);
+    box-shadow: 0 0 0 2px rgba(255, 214, 112, 0.35);
+  }
+  .mt-zone .mt-sub {
+    font-size: 9px;
+    font-weight: 600;
+    opacity: 0.78;
+  }
+  .mt-inspector {
+    background: rgba(6, 20, 13, 0.85);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 11px 13px;
+    min-height: 78px;
+  }
+  .mt-insp-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    margin-bottom: 3px;
+  }
+  .mt-insp-desc {
+    font-size: 12px;
+    color: #e1efe7;
+    line-height: 1.45;
+  }
+
+  /* Live In-Game Interactive UI Guide Overlay */
+  .tour-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: rgba(3, 14, 9, 0.62);
+    display: none;
+  }
+  .tour-overlay.open { display: block; }
+
+  .tour-hotspot {
+    position: fixed;
+    border-radius: 10px;
+    border: 2px dashed rgba(255, 214, 112, 0.55);
+    background: rgba(255, 214, 112, 0.06);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    z-index: 112;
+  }
+  .tour-hotspot.active {
+    border: 2.5px solid var(--gold-bright);
+    background: rgba(255, 214, 112, 0.14);
+    box-shadow: 0 0 0 3px rgba(255, 214, 112, 0.35), 0 0 20px rgba(0, 0, 0, 0.6);
+    z-index: 113;
+  }
+  .tour-pin {
+    position: absolute;
+    top: -10px;
+    left: 6px;
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+    color: #1a1203;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    white-space: nowrap;
+  }
+
+  .tour-card {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 24px);
+    max-width: 420px;
+    background: #0e261a;
+    border: 1.5px solid var(--gold);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.75);
+    z-index: 115;
+  }
+  .tour-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .tour-card-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+  .tour-card-step {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ec0ae;
+  }
+  .tour-card-desc {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #e6f5ec;
+    margin: 0 0 10px;
+  }
+  .tour-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .tour-card-nav {
+    display: flex;
+    gap: 6px;
+  }
+
+  
+  /* Online Multiplayer Lobby */
+  .mp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .mp-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #a9cbb8;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .mp-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.09);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    outline: none;
+  }
+  .mp-input:focus { border-color: var(--gold); }
+  .mp-input::placeholder { color: rgba(255,255,255,0.38); font-weight: 500; }
+  .mp-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .mp-error {
+    font-size: 12px;
+    color: #fca5a5;
+    min-height: 18px;
+    margin-top: 4px;
+  }
+  .room-code-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(230, 184, 76, 0.14);
+    border: 1.5px solid var(--gold);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .room-code-val {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: var(--gold-bright);
+  }
+  .seat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .seat-card {
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(255,255,255,0.14);
+    cursor: pointer;
+    text-align: left;
+    color: #fff;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .seat-card.team-a { border-left: 3px solid #52d68a; }
+  .seat-card.team-b { border-left: 3px solid #f06a6a; }
+  .seat-card.mine {
+    border-color: var(--gold-bright);
+    background: rgba(230, 184, 76, 0.18);
+  }
+  .seat-top {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #a9cbb8;
+    margin-bottom: 3px;
+  }
+  .seat-occupant {
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .online-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(52, 211, 153, 0.22);
+    color: #7ef2b1;
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    display: none;
+    white-space: nowrap;
+  }
+
+  @keyframes pulseGold {
+    0%, 100% { box-shadow: 0 0 0 2px var(--gold), 0 4px 12px rgba(0,0,0,0.45); }
+    50% { box-shadow: 0 0 0 5px rgba(255,214,112,0.55), 0 6px 16px rgba(0,0,0,0.5); }
+  }
+
+  @media (min-width: 640px) {
+    .card-face { width: 72px; height: 102px; }
+    .hand-scroll .card-face { margin-left: -14px; }
+    .card-rank { font-size: 18px; }
+    .card-center { font-size: 30px; }
+    .pile-card, .pile-card.card-face, .discard-slot { width: 76px; height: 106px; }
+    .team-reqs { max-width: 260px; min-height: 116px; font-size: 13.5px; padding: 12px 15px; }
+    .book-tile { width: 78px; min-height: 84px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="brand-round">
+      <span class="round-pill" id="roundPill">R1 / 4</span>
+      <span class="online-pill" id="onlinePill"></span>
+    </div>
+    <button class="score-pill" id="scorePillBtn" title="View Scoreboard">
+      <span class="score-us" id="scoreUs">Us: 0</span>
+      <span style="opacity:.4">|</span>
+      <span class="score-them" id="scoreThem">Them: 0</span>
+    </button>
+    <div class="top-actions">
+      <button class="icon-btn" id="homeBtn" title="Home Screen" aria-label="Home Screen">🏠</button>
+      <button class="icon-btn" id="uiGuideBtn" title="Interactive UI Guide" aria-label="Interactive UI Guide">?</button>
+      <button class="icon-btn" id="muteBtn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      <button class="icon-btn" id="rulesBtn" title="Rules &amp; House Rules" aria-label="Rules and Settings">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Players Strip -->
+  <section class="players-strip" id="playersStrip"></section>
+
+  <!-- Center Table -->
+  <main class="table-main">
+    <div class="status-banner" id="statusBanner">Tap the Stock pile to draw 2 cards.</div>
+
+    <div class="piles-row">
+      <div class="pile-wrap">
+        <div class="pile-card stock-card" id="stockPile" role="button" tabindex="0" aria-label="Draw 2 cards from stock">
+          <div class="stock-count" id="stockCount">0</div>
+          <div class="stock-sub">Draw 2</div>
+        </div>
+        <div class="pile-label">Stock</div>
+      </div>
+
+      <div class="pile-wrap">
+        <div class="discard-slot" id="discardPile" role="button" tabindex="0" aria-label="Discard pile">
+          Empty
+        </div>
+        <div class="pile-label">Discard</div>
+      </div>
+
+      <div class="team-reqs" id="teamReqs"></div>
+    </div>
+
+    <section class="books-panel">
+      <div class="books-tabs">
+        <button class="books-tab active" id="tabUs">Our Books (<span id="usBookCount">0</span>)</button>
+        <button class="books-tab" id="tabThem">Their Books (<span id="themBookCount">0</span>)</button>
+      </div>
+      <div class="books-grid" id="booksGrid"></div>
+    </section>
+  </main>
+
+  <!-- Action Bar -->
+  <section class="action-bar" id="actionBar"></section>
+
+  <!-- Player Hand Dock -->
+  <footer class="hand-dock">
+    <div class="hand-header">
+      <div class="hand-badge-group">
+        <span class="hand-stage-pill" id="handStagePill">HAND (11)</span>
+        <span class="foot-reserve" id="footReserve">Foot: 11</span>
+      </div>
+      <div class="hand-tools">
+        <button class="mini-btn" id="sortBtn">Sort: Rank</button>
+        <button class="mini-btn" id="clearSelBtn">Clear</button>
+      </div>
+    </div>
+    <div class="hand-scroll" id="handScroll"></div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Home Screen Overlay -->
+<div class="screen-overlay open" id="homeOverlay">
+  <div class="home-card">
+    <!-- Main Menu View -->
+    <div id="homeMenuView" class="home-hero">
+      <div class="card-fan" aria-hidden="true">
+        <div class="fan-mini f1">A<br>♥</div>
+        <div class="fan-mini f2">🃏</div>
+        <div class="fan-mini f3">2<br>♠</div>
+      </div>
+      <h1 class="home-title">Hand &amp; Foot</h1>
+      <p class="home-sub">4-Round Partnership Card Game • Offline &amp; Touch-Ready</p>
+      <div class="home-actions">
+        <button class="btn btn-green home-btn" id="resumeGameBtn" style="display:none;">▶ Resume Current Game</button>
+        <button class="btn btn-gold home-btn" id="homeStartBtn">Start Solo Game</button>
+        <button class="btn btn-green home-btn" id="homeOnlineBtn">Online Multiplayer (Room Code)</button>
+        <button class="btn btn-ghost home-btn" id="homeHowToBtn">Visual UI Guide (Interactive)</button>
+        <button class="btn btn-ghost home-btn" id="homeRulesBtn">How to Play (Rules &amp; Scoring)</button>
+      </div>
+    </div>
+
+
+    <!-- Online Multiplayer Entry View -->
+    <div id="homeOnlineView" style="display:none; flex-direction:column; max-height:90dvh;">
+      <div class="screen-header">
+        <h2 class="modal-title">Online Multiplayer</h2>
+        <button class="icon-btn" id="onlineBackXBtn" aria-label="Back">✕</button>
+      </div>
+      <div class="screen-body">
+        <div class="mp-field">
+          <label class="mp-label" for="mpNameInput">Your Name</label>
+          <input class="mp-input" id="mpNameInput" type="text" maxlength="16" placeholder="e.g. Henry">
+        </div>
+        <div class="mp-field" id="mpDbField">
+          <label class="mp-label" for="mpDbInput">Firebase Realtime Database URL</label>
+          <input class="mp-input" id="mpDbInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com">
+          <span style="font-size:11px;color:#9ec0ae;">Works from both hosted links &amp; iOS Shortcuts (REST API).</span>
+        </div>
+        <div class="mp-field" style="margin-top:12px;">
+          <label class="mp-label">Create a New Room</label>
+          <button class="btn btn-gold" id="mpCreateBtn" style="width:100%;">Create Room Code</button>
+        </div>
+        <div class="mp-field" style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1);">
+          <label class="mp-label" for="mpCodeInput">Or Join Existing Room</label>
+          <div class="mp-row">
+            <input class="mp-input" id="mpCodeInput" type="text" maxlength="6" placeholder="4-letter code" style="text-transform:uppercase;letter-spacing:2px;">
+            <button class="btn btn-green" id="mpJoinBtn" style="flex-shrink:0;">Join</button>
+          </div>
+        </div>
+        <div class="mp-error" id="mpError"></div>
+      </div>
+      <div class="screen-footer">
+        <button class="btn btn-ghost" id="onlineBackBtn">← Back</button>
+      </div>
+    </div>
+
+    <!-- Online Waiting Lobby View -->
+    <div id="homeLobbyView" style="display:none; flex-direction:column; max-height:90dvh;">
+      <div class="screen-header">
+        <h2 class="modal-title">Multiplayer Lobby</h2>
+        <button class="icon-btn" id="lobbyLeaveXBtn" aria-label="Leave">✕</button>
+      </div>
+      <div class="screen-body">
+        <div class="room-code-box">
+          <div>
+            <div style="font-size:10px;font-weight:700;color:#b7d6c5;text-transform:uppercase;">Room Code</div>
+            <div class="room-code-val" id="lobbyCodeVal">----</div>
+          </div>
+          <button class="btn btn-ghost" id="copyCodeBtn" style="padding:7px 11px;min-height:34px;font-size:12px;">Copy</button>
+        </div>
+        <p style="font-size:12px;color:#b7d6c5;margin:0 0 8px;">Tap any open seat to switch teams. Unclaimed seats auto-fill with <strong>Smart AI</strong>.</p>
+        <div class="seat-grid" id="lobbySeats"></div>
+        <div id="lobbyStatus" style="font-size:12px;color:var(--gold-bright);text-align:center;font-weight:700;"></div>
+      </div>
+      <div class="screen-footer">
+        <button class="btn btn-ghost" id="lobbyLeaveBtn">Leave Room</button>
+        <button class="btn btn-gold" id="lobbyStartBtn" style="display:none;">Deal &amp; Start →</button>
+      </div>
+    </div>
+
+    <!-- Pre-Game Options View -->
+    <div id="homeSetupView" style="display:none; flex-direction:column; max-height:90dvh;">
+      <div class="screen-header">
+        <h2 class="modal-title">Game Options</h2>
+        <button class="icon-btn" id="setupBackXBtn" aria-label="Back">✕</button>
+      </div>
+      <div class="screen-body">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Players / Mode</div>
+            <div class="setting-sub">2 players = 5 decks • 4 players = 10 decks</div>
+          </div>
+          <select class="setting-select" id="setupMode">
+            <option value="2v2">2v2 (You + Partner)</option>
+            <option value="1v1">1v1 (You vs AI)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Cards per Hand &amp; Foot</div>
+            <div class="setting-sub">Pull 22 cards → two piles of 11</div>
+          </div>
+          <select class="setting-select" id="setupDeal">
+            <option value="11">11 Cards (22 total)</option>
+            <option value="13">13 Cards (26 total)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Discard Pile Pickup</div>
+            <div class="setting-sub">Rule sheet: Draw 2 only</div>
+          </div>
+          <select class="setting-select" id="setupDiscard">
+            <option value="none">Draw 2 Only (Rule Sheet)</option>
+            <option value="7">Top 7 Cards</option>
+            <option value="all">Entire Pile</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Books Needed to Go Out</div>
+            <div class="setting-sub">Completed 7-card books required to end round</div>
+          </div>
+          <select class="setting-select" id="setupGoOut">
+            <option value="2red_2black">2 Red + 2 Black</option>
+            <option value="clean_dirty">1 Red + 1 Black</option>
+            <option value="any2">Any 2 Books</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">3s Penalty</div>
+            <div class="setting-sub">Rule sheet: All 3s = -300 pts</div>
+          </div>
+          <select class="setting-select" id="setupRed3">
+            <option value="all300">All 3s = -300 pts</option>
+            <option value="red100">Red 3s only = -100 pts</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">AI Difficulty</div>
+            <div class="setting-sub">Smart bots protect Red Books &amp; wait for partner</div>
+          </div>
+          <select class="setting-select" id="setupAI">
+            <option value="smart">Smart (Harder)</option>
+            <option value="casual">Casual</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Bot Turn Speed</div>
+            <div class="setting-sub">Pause after each bot discards so you can read it</div>
+          </div>
+          <select class="setting-select" id="setupSpeed">
+            <option value="normal">Normal (Readable)</option>
+            <option value="slow">Slow (Extra Time)</option>
+            <option value="fast">Fast</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Exact-22 Pull Bonus</div>
+            <div class="setting-sub">Pull 22 cards at start for +100 pts</div>
+          </div>
+          <select class="setting-select" id="setupPull22">
+            <option value="on">On (+100 bonus)</option>
+            <option value="off">Off (Auto-deal)</option>
+          </select>
+        </div>
+      </div>
+      <div class="screen-footer">
+        <button class="btn btn-ghost" id="setupBackBtn">← Back</button>
+        <button class="btn btn-gold" id="dealAndPlayBtn">Deal &amp; Play →</button>
+      </div>
+    </div>
+
+    <!-- How to Play (Rules & Scoring) View -->
+    <div id="homeHowToView" style="display:none; flex-direction:column; max-height:90dvh;">
+      <div class="screen-header">
+        <h2 class="modal-title">How to Play (Rules &amp; Scoring)</h2>
+        <button class="icon-btn" id="howToBackXBtn" aria-label="Back">✕</button>
+      </div>
+      <div class="screen-body">
+        <div id="htRulesPane">
+          <p style="margin-top:0;"><strong>Goal:</strong> Play through your <strong>Hand</strong> (11 cards), pick up your <strong>Foot</strong> (11 cards), build 7-card <strong>Books</strong>, and score the most points across 4 rounds.</p>
+          <ul class="rules-list">
+            <li><strong>Pull 22 Bonus:</strong> At the start of each round, hold to pull cards from the draw pile—release on <strong>exactly 22</strong> for <strong>+100 pts</strong>!</li>
+            <li><strong>Entering Each Round:</strong> Lay down sets of 3+ matching cards totaling <strong>R1: 50, R2: 90, R3: 120, R4: 150</strong>. Once one teammate enters, the whole team can play.</li>
+            <li><strong>Card Values (shown in bottom-right of each card):</strong> 4–7 = 5 pts • 8–K = 10 pts • A &amp; 2 = 20 pts (2s are NOT wild) • Joker (Wild) = 50 pts • <strong>Any 3 = -300 pts</strong> (kept on the far left—discard them!).</li>
+            <li><strong>Red &amp; Black Books:</strong> 7 cards of the same rank make a book. <strong>Red Book</strong> (no Jokers) = <strong>+500 pts</strong>. <strong>Black Book</strong> (has a Joker) = <strong>+300 pts</strong>.</li>
+            <li><strong>Joker &amp; Over-Stacking Rules:</strong> Jokers can only be added to non-completed books (under 7/7), and a 2nd Joker requires at least 4 natural cards of that rank. Adding matching cards to a completed 7/7 book starts a new 1/7 overflow stack that can grow into another full book (1 Joker allowed on a 1/7+ overflow stack; 2nd Joker needs 4 natural cards).</li>
+            <li><strong>Going Out:</strong> Finish your required books (default: <strong>2 Red + 2 Black</strong>), empty your Foot, and in 2v2 ask your partner if they're ready (+100 bonus).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="screen-footer">
+        <button class="btn btn-ghost" id="howToBackBtn">← Back</button>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost" id="rulesToGuideBtn">? UI Guide</button>
+          <button class="btn btn-gold" id="howToStartBtn">Start Game →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Pull 22 Cards Challenge Modal -->
+<div class="modal-backdrop" id="pullModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="pullModalTitle">Round 1 — Pull 22 Cards!</h2>
+      <button class="icon-btn" id="skipPullBtn" aria-label="Skip">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="pull-arena">
+        <p style="margin:0;color:#d7e8de;">Hold the button to pull cards from the draw pile and release when you think you've pulled <strong>exactly 22 cards</strong> for a <strong>+100 pt bonus</strong>!</p>
+        <div class="deck-meter-wrap">
+          <div class="deck-meter-fill" id="pullMeterFill"></div>
+          <div class="deck-meter-zone"></div>
+        </div>
+        <div class="pull-result" id="pullResult">Press &amp; hold below to pull...</div>
+        <button class="pull-hold-btn" id="pullHoldBtn">Hold to Pull Cards</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="quickDealBtn">Quick Deal (Skip)</button>
+      <button class="btn btn-gold" id="startRoundAfterPullBtn" style="display:none;">Start Round</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ask Partner Modal -->
+<div class="modal-backdrop" id="partnerModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="partnerModalTitle">Partner Asks to Go Out</h2>
+    </div>
+    <div class="modal-body" id="partnerModalBody"></div>
+    <div class="modal-footer" id="partnerModalFooter"></div>
+  </div>
+</div>
+
+<!-- Rules & Settings Modal -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">Hand &amp; Foot Rules</h2>
+      <button class="icon-btn" id="closeRulesBtn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-tabs">
+        <button class="modal-tab active" id="mTabSettings">House Rules</button>
+        <button class="modal-tab" id="mTabGuide">How to Play</button>
+      </div>
+      <div id="settingsPane">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Players / Mode</div>
+            <div class="setting-sub">2 players = 5 decks • 4 players = 10 decks</div>
+          </div>
+          <select class="setting-select" id="optMode">
+            <option value="2v2">2v2 (You + Partner)</option>
+            <option value="1v1">1v1 (You vs AI)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Cards per Hand &amp; Foot</div>
+            <div class="setting-sub">Pull 22 cards → two piles of 11</div>
+          </div>
+          <select class="setting-select" id="optDeal">
+            <option value="11">11 Cards (22 total)</option>
+            <option value="13">13 Cards (26 total)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Discard Pile Pickup</div>
+            <div class="setting-sub">Rule sheet: Draw 2 only</div>
+          </div>
+          <select class="setting-select" id="optDiscard">
+            <option value="none">Draw 2 Only (Rule Sheet)</option>
+            <option value="7">Top 7 Cards</option>
+            <option value="all">Entire Pile</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Books Needed to Go Out</div>
+            <div class="setting-sub">Completed 7-card books required to end round</div>
+          </div>
+          <select class="setting-select" id="optGoOut">
+            <option value="2red_2black">2 Red + 2 Black</option>
+            <option value="clean_dirty">1 Red + 1 Black</option>
+            <option value="any2">Any 2 Books</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">3s Penalty</div>
+            <div class="setting-sub">Rule sheet: All 3s = -300 pts</div>
+          </div>
+          <select class="setting-select" id="optRed3">
+            <option value="all300">All 3s = -300 pts</option>
+            <option value="red100">Red 3s only = -100 pts</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">AI Difficulty</div>
+            <div class="setting-sub">Smart bots protect Red Books &amp; wait for partner</div>
+          </div>
+          <select class="setting-select" id="optAI">
+            <option value="smart">Smart (Harder)</option>
+            <option value="casual">Casual</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Bot Turn Speed</div>
+            <div class="setting-sub">Pause after each bot discards so you can read it</div>
+          </div>
+          <select class="setting-select" id="optSpeed">
+            <option value="normal">Normal (Readable)</option>
+            <option value="slow">Slow (Extra Time)</option>
+            <option value="fast">Fast</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Exact-22 Pull Bonus</div>
+            <div class="setting-sub">Pull 22 cards at start for +100 pts</div>
+          </div>
+          <select class="setting-select" id="optPull22">
+            <option value="on">On (+100 bonus)</option>
+            <option value="off">Off (Auto-deal)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="guidePane" style="display:none;">
+        <p style="margin-top:0;"><strong>Your House Rules (2 Players = 5 Decks • 4 Players = 10 Decks):</strong></p>
+        <ul class="rules-list">
+          <li><strong>Deal &amp; Pull 22:</strong> Pull 22 cards (exact 22 = <strong>+100 pts</strong>!), split into two piles of 11 (one Hand, one Foot).</li>
+          <li><strong>Initial Meld:</strong> Enter with sets of 3+ matching cards totaling <strong>R1: 50, R2: 90, R3: 120, R4: 150</strong>. Once one teammate enters, the whole team can play.</li>
+          <li><strong>Card Points:</strong> 4–7 = 5 pts • 8–K = 10 pts • A &amp; 2 = 20 pts • Joker = 50 pts • <strong>Any 3 = -300 pts</strong> (discard them!).</li>
+          <li><strong>Books (7+ of a kind):</strong> <strong>Red Book</strong> (no Jokers) = <strong>+500 pts</strong>. <strong>Black Book</strong> (includes a Joker) = <strong>+300 pts</strong>. Once a book hits 7/7, adding extra matching cards starts a new overflow stack (1/7) that can grow into another full book! You can add 1 Joker to a 1/7+ overflow stack, and a 2nd Joker once that stack has 4 natural cards. (2s are regular 20-pt cards, not wild.)</li>
+          <li><strong>Going Out:</strong> Empty your Hand to pick up your Foot. To go out, you must finish the required books (default: <strong>2 Red Books and 2 Black Books</strong> in both 1v1 and 2v2), and in 2v2 <strong>ask your partner</strong> if they're ready (+100 bonus).</li>
+          <li><strong>End-of-Round Tally:</strong> Book bonuses + all cards played on the table + Go Out (+100) + Exact-22 bonus (+100) minus cards left in hands &amp; feet.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="cancelRulesBtn">Close</button>
+      <button class="btn btn-gold" id="applyNewGameBtn">Apply &amp; New Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- Score / Round Summary Modal -->
+<div class="modal-backdrop" id="scoreModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="scoreModalTitle">Scoreboard</h2>
+      <button class="icon-btn" id="closeScoreBtn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="scoreModalBody"></div>
+    <div class="modal-footer" id="scoreModalFooter">
+      <button class="btn btn-gold" id="scoreOkBtn">Continue</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Live In-Game Interactive UI Guide Overlay -->
+<div class="tour-overlay" id="tourOverlay">
+  <div id="tourHotspots"></div>
+  <div class="tour-card" id="tourCard">
+    <div class="tour-card-top">
+      <div class="tour-card-title" id="tourTitle"></div>
+      <div class="tour-card-step" id="tourStep"></div>
+    </div>
+    <p class="tour-card-desc" id="tourDesc"></p>
+    <div class="tour-card-actions">
+      <div class="tour-card-nav">
+        <button class="btn btn-ghost" id="tourPrevBtn" style="padding:6px 10px;min-height:32px;font-size:12px;">← Prev</button>
+        <button class="btn btn-ghost" id="tourNextBtn" style="padding:6px 10px;min-height:32px;font-size:12px;">Next →</button>
+      </div>
+      <button class="btn btn-gold" id="tourDoneBtn" style="padding:6px 14px;min-height:32px;font-size:12px;">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // FIREBASE REALTIME DATABASE URL (Optional — for Online Multiplayer)
+  // Paste your Firebase Realtime Database URL below so your Shortcut / friends
+  // connect automatically without typing it (e.g. 'https://my-app-default-rtdb.firebaseio.com')
+  const DEFAULT_FIREBASE_URL = 'https://hand-and-foot-e2650-default-rtdb.firebaseio.com/';
+  // =========================================================================
+
+  // --- Constants & Rules ---
+  const SUITS = ['♠', '♥', '♦', '♣'];
+  const RANK_ORDER = { '3':1, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14, '2':15, 'JK':16 };
+  const ROUND_MINS = [50, 90, 120, 150];
+
+  const DEFAULT_SETTINGS = {
+    mode: '2v2',
+    dealCount: 11,
+    discardRule: 'none',
+    goOutRule: '2red_2black',
+    threeRule: 'all300',
+    pull22: 'on',
+    aiLevel: 'smart',
+    botSpeed: 'normal'
+  };
+
+  let settings = loadSettings();
+  let soundEnabled = true;
+  let audioCtx = null;
+
+  // --- Sound Engine (Web Audio API, 100% offline) ---
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+    if (!soundEnabled) return;
+    try {
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (_) {}
+  }
+
+  const sfx = {
+    tap: () => playTone(520, 0.05, 'triangle', 0.05),
+    draw: () => { playTone(380, 0.07, 'triangle', 0.06); playTone(480, 0.07, 'triangle', 0.06, 0.06); },
+    meld: () => { playTone(523, 0.1, 'sine', 0.08); playTone(659, 0.12, 'sine', 0.08, 0.07); },
+    book: () => { playTone(523, 0.1, 'triangle', 0.09); playTone(659, 0.1, 'triangle', 0.09, 0.08); playTone(784, 0.18, 'triangle', 0.1, 0.16); },
+    discard: () => playTone(260, 0.08, 'sine', 0.07),
+    error: () => playTone(180, 0.14, 'sawtooth', 0.06),
+    win: () => { [523,659,784,1046].forEach((f,i) => playTone(f, 0.18, 'triangle', 0.09, i*0.09)); }
+  };
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem('hf_settings_v3');
+      if (raw) return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
+    } catch (_) {}
+    return Object.assign({}, DEFAULT_SETTINGS);
+  }
+  function saveSettings() {
+    try { localStorage.setItem('hf_settings_v3', JSON.stringify(settings)); } catch (_) {}
+  }
+
+  // --- Card Helpers ---
+  let nextCardId = 1;
+  function createDeck(numDecks) {
+    const deck = [];
+    for (let d = 0; d < numDecks; d++) {
+      for (const suit of SUITS) {
+        for (const rank of ['4','5','6','7','8','9','10','J','Q','K','A','2','3']) {
+          deck.push({ id: nextCardId++, rank, suit });
+        }
+      }
+      deck.push({ id: nextCardId++, rank: 'JK', suit: '★' });
+      deck.push({ id: nextCardId++, rank: 'JK', suit: '☆' });
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
+  }
+
+  function isWild(c) { return c.rank === 'JK'; }
+  function isRed3(c) { return c.rank === '3' && (c.suit === '♥' || c.suit === '♦'); }
+  function isBlack3(c) { return c.rank === '3' && (c.suit === '♠' || c.suit === '♣'); }
+  function isBad3(c) { return c.rank === '3' && (settings.threeRule === 'all300' || isRed3(c)); }
+  function isRedSuit(c) { return c.suit === '♥' || c.suit === '♦'; }
+
+  function cardPoints(c, forPenalty = false) {
+    if (c.rank === 'JK') return 50;
+    if (c.rank === '2' || c.rank === 'A') return 20;
+    if (['8','9','10','J','Q','K'].includes(c.rank)) return 10;
+    if (['4','5','6','7'].includes(c.rank)) return 5;
+    if (c.rank === '3') {
+      if (settings.threeRule === 'all300') return forPenalty ? 300 : 0;
+      return isRed3(c) ? (forPenalty ? 100 : 0) : 5;
+    }
+    return 0;
+  }
+
+  // --- Game State ---
+  let state = null;
+  let aiTimer = null;
+  let activeBookTab = 0;
+  let sortMode = 'rank';
+
+  // Online Multiplayer State
+  const mp = {
+    active: false,
+    dbUrl: DEFAULT_FIREBASE_URL,
+    roomCode: '',
+    playerId: 'p_' + Math.random().toString(36).slice(2, 10),
+    playerName: '',
+    mySeat: 0,
+    isHost: false,
+    pollTimer: null,
+    lastRev: -1,
+    pushing: false,
+    askedModalShownRev: -1
+  };
+
+  function mySeatIdx() { return mp.active ? mp.mySeat : 0; }
+  function myPlayer() { return state.players[mySeatIdx()]; }
+  function myTeamIdx() { return state ? state.players[mySeatIdx()].team : 0; }
+  function oppTeamIdx() { return 1 - myTeamIdx(); }
+
+  function newGame() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    const is2v2 = settings.mode === '2v2';
+    const players = is2v2
+      ? [
+          { idx: 0, name: 'You', team: 0, isHuman: true, hand: [], foot: [], inFoot: false },
+          { idx: 1, name: 'West (AI)', team: 1, isHuman: false, hand: [], foot: [], inFoot: false },
+          { idx: 2, name: 'Partner (AI)', team: 0, isHuman: false, hand: [], foot: [], inFoot: false },
+          { idx: 3, name: 'East (AI)', team: 1, isHuman: false, hand: [], foot: [], inFoot: false }
+        ]
+      : [
+          { idx: 0, name: 'You', team: 0, isHuman: true, hand: [], foot: [], inFoot: false },
+          { idx: 1, name: 'Opponent (AI)', team: 1, isHuman: false, hand: [], foot: [], inFoot: false }
+        ];
+
+    state = {
+      round: 1,
+      scores: [0, 0],
+      roundHistory: [],
+      pullBonus: [0, 0],
+      players,
+      teams: [
+        { melded: false, books: [] },
+        { melded: false, books: [] }
+      ],
+      stock: [],
+      discard: [],
+      turn: 0,
+      phase: 'draw', // 'pull22' | 'draw' | 'play' | 'await_partner' | 'round_over' | 'game_over'
+      selectedIds: new Set(),
+      stagedBookIds: new Set(),
+      stagedCardsBackup: [],
+      turnUndoStack: [],
+      mustMeldCardId: null,
+      partnerDeniedTurn: -1,
+      statusText: 'Your turn — tap Stock to draw 2 cards.'
+    };
+    startRound(1);
+  }
+
+  function startRound(roundNum) {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    state.round = roundNum;
+    state.pullBonus = [0, 0];
+    state.teams = [
+      { melded: false, books: [] },
+      { melded: false, books: [] }
+    ];
+    const numDecks = state.players.length === 4 ? 10 : 5;
+    state.stock = createDeck(numDecks);
+    state.discard = [];
+    state.selectedIds.clear();
+    state.stagedBookIds.clear();
+    state.stagedCardsBackup = [];
+    state.turnUndoStack = [];
+    state.mustMeldCardId = null;
+    state.partnerDeniedTurn = -1;
+
+    for (const p of state.players) {
+      p.hand = state.stock.splice(0, settings.dealCount);
+      p.foot = state.stock.splice(0, settings.dealCount);
+      p.inFoot = false;
+      p.lastDiscard = null;
+    }
+
+    let firstIdx = state.stock.findIndex(c => !isWild(c) && c.rank !== '3');
+    if (firstIdx < 0) firstIdx = 0;
+    state.discard.push(state.stock.splice(firstIdx, 1)[0]);
+
+    state.turn = (roundNum - 1) % state.players.length;
+    activeBookTab = 0;
+
+    if (settings.pull22 === 'on' && settings.dealCount === 11) {
+      state.phase = 'pull22';
+      renderAll();
+      openPull22Modal();
+    } else {
+      beginRoundPlay();
+    }
+  }
+
+  function beginRoundPlay() {
+    state.phase = 'draw';
+    if (state.players[state.turn].isHuman) {
+      state.statusText = `Round ${state.round} (Min ${ROUND_MINS[state.round - 1]} pts) — Draw 2 cards.`;
+      renderAll();
+    } else {
+      state.statusText = `Round ${state.round} — ${state.players[state.turn].name} starts...`;
+      renderAll();
+      scheduleAI();
+    }
+  }
+
+  // --- Exact-22 Pull Challenge ---
+  let pullInterval = null;
+  let pullCount = 0;
+  let pullDone = false;
+
+  function openPull22Modal() {
+    pullCount = 0;
+    pullDone = false;
+    document.getElementById('pullModalTitle').textContent = `Round ${state.round} — Pull 22 Cards!`;
+    document.getElementById('pullMeterFill').style.width = '0%';
+    document.getElementById('pullResult').textContent = 'Press & hold to pull from the deck...';
+    const holdBtn = document.getElementById('pullHoldBtn');
+    holdBtn.disabled = false;
+    holdBtn.textContent = 'Hold to Pull Cards';
+    document.getElementById('startRoundAfterPullBtn').style.display = 'none';
+    document.getElementById('quickDealBtn').style.display = '';
+    document.getElementById('pullModal').classList.add('open');
+  }
+
+  function startPulling(e) {
+    if (pullDone) return;
+    e.preventDefault();
+    initAudio();
+    pullCount = 0;
+    document.getElementById('pullResult').textContent = 'Pulling cards... release at 22!';
+    if (pullInterval) clearInterval(pullInterval);
+    pullInterval = setInterval(() => {
+      pullCount += 1;
+      const pct = Math.min(100, (pullCount / 38) * 100);
+      document.getElementById('pullMeterFill').style.width = pct + '%';
+      if (pullCount % 3 === 0) sfx.tap();
+      if (pullCount >= 38) finishPulling();
+    }, 55);
+  }
+
+  function finishPulling() {
+    if (!pullInterval || pullDone) return;
+    clearInterval(pullInterval);
+    pullInterval = null;
+    pullDone = true;
+    const holdBtn = document.getElementById('pullHoldBtn');
+    holdBtn.disabled = true;
+
+    const res = document.getElementById('pullResult');
+    if (pullCount === 22) {
+      state.pullBonus[myTeamIdx()] += 100;
+      res.textContent = `🎯 Exact 22! +100 Bonus Points for Your Team!`;
+      sfx.book();
+    } else {
+      const diff = Math.abs(pullCount - 22);
+      res.textContent = `You pulled ${pullCount} cards (${diff} ${pullCount > 22 ? 'over' : 'short'}). Dealing 2 piles of 11!`;
+      sfx.draw();
+    }
+    document.getElementById('quickDealBtn').style.display = 'none';
+    document.getElementById('startRoundAfterPullBtn').style.display = '';
+  }
+
+  function closePullModalAndPlay() {
+    if (pullInterval) { clearInterval(pullInterval); pullInterval = null; }
+    document.getElementById('pullModal').classList.remove('open');
+    beginRoundPlay();
+  }
+
+  // --- Book & Meld Logic ---
+  let nextBookId = 1;
+  function bookIsComplete(b) { return b.cards.length >= 7; }
+  function bookWildCount(b) { return b.cards.filter(isWild).length; }
+  function bookNaturalCount(b) { return b.cards.filter(c => !isWild(c)).length; }
+  function bookIsClean(b) { return bookIsComplete(b) && !b.cards.slice(0, 7).some(isWild); }
+  function bookIsDirty(b) { return bookIsComplete(b) && b.cards.slice(0, 7).some(isWild); }
+
+  function teamBookCounts(teamIdx) {
+    const books = state.teams[teamIdx].books;
+    let clean = 0, dirty = 0;
+    for (const b of books) {
+      if (bookIsClean(b)) clean++;
+      else if (bookIsDirty(b)) dirty++;
+    }
+    return { clean, dirty, total: clean + dirty };
+  }
+
+  function goOutReqs() {
+    if (settings.goOutRule === '2red_2black') return { red: 2, black: 2, label: '2 Red Books and 2 Black Books' };
+    if (settings.goOutRule === 'clean_dirty') return { red: 1, black: 1, label: '1 Red Book and 1 Black Book' };
+    return { red: 0, black: 0, any: 2, label: 'any 2 completed books' };
+  }
+
+  function teamCanGoOut(teamIdx) {
+    const c = teamBookCounts(teamIdx);
+    const req = goOutReqs();
+    if (req.any) return c.total >= req.any;
+    return c.clean >= req.red && c.dirty >= req.black;
+  }
+
+  function stagedPointsForTeam(teamIdx) {
+    let pts = 0;
+    for (const b of state.teams[teamIdx].books) {
+      if (state.stagedBookIds.has(b.id)) {
+        for (const c of b.cards) pts += cardPoints(c, false);
+      }
+    }
+    return pts;
+  }
+
+  function validateNewMeld(cards) {
+    if (cards.length < 3) return { ok: false, reason: 'Select at least 3 cards to meld.' };
+    if (cards.some(c => c.rank === '3')) return { ok: false, reason: '3s cannot be melded — discard them!' };
+    const naturals = cards.filter(c => !isWild(c));
+    const wilds = cards.filter(isWild);
+    if (naturals.length === 0) return { ok: false, reason: 'A meld needs natural cards (no pure Joker melds).' };
+    const rank = naturals[0].rank;
+    if (!naturals.every(c => c.rank === rank)) return { ok: false, reason: 'All natural cards in a meld must be the same rank.' };
+    if (naturals.length <= wilds.length) return { ok: false, reason: 'Melds need more natural cards than Jokers.' };
+    if (wilds.length >= 2 && naturals.length < 4) return { ok: false, reason: 'A 2nd Joker requires at least 4 natural cards of that rank.' };
+    return { ok: true, rank };
+  }
+
+  function canAddToBook(book, cards) {
+    if (cards.length === 0) return { ok: false, reason: 'Select cards to add.' };
+    if (cards.some(c => c.rank === '3')) return { ok: false, reason: '3s cannot be added to books.' };
+    const newNaturals = cards.filter(c => !isWild(c));
+    const newWilds = cards.filter(isWild);
+
+    if (bookIsComplete(book)) {
+      if (newNaturals.length === 0) {
+        return { ok: false, reason: 'Jokers can only be added to non-completed books.' };
+      }
+      if (!newNaturals.every(c => c.rank === book.rank)) {
+        return { ok: false, reason: `Only ${book.rank}s (or ${book.rank}s + Joker) can start an overflow stack here.` };
+      }
+      if (newWilds.length >= 2 && newNaturals.length < 4) {
+        return { ok: false, reason: 'A 2nd Joker requires at least 4 natural cards of that rank.' };
+      }
+      if (newWilds.length >= 2 && newNaturals.length <= newWilds.length) {
+        return { ok: false, reason: 'Overflow stack must keep more naturals than Jokers.' };
+      }
+      return { ok: true };
+    }
+
+    if (!newNaturals.every(c => c.rank === book.rank)) {
+      return { ok: false, reason: `Only ${book.rank}s or Jokers can be added to this book.` };
+    }
+    const totalNat = bookNaturalCount(book) + newNaturals.length;
+    const totalWild = bookWildCount(book) + newWilds.length;
+    if (totalWild >= 2 && totalNat < 4) {
+      return { ok: false, reason: 'A 2nd Joker requires at least 4 natural cards of that rank.' };
+    }
+    // Overflow stacks (started from a completed 7/7 book) allow 1 Joker on 1+ natural cards
+    if (book.isOverflow && totalWild === 1) {
+      if (totalNat < 1) return { ok: false, reason: 'Need at least 1 natural card before adding a Joker.' };
+    } else if (totalNat <= totalWild) {
+      return { ok: false, reason: 'Book must keep more naturals than Jokers.' };
+    }
+    return { ok: true };
+  }
+
+  // Helper: add cards to a team's book, capping at 7/7 and spilling extras into a new 1/7+ overflow stack
+  function addCardsWithOverflow(team, book, cards) {
+    const ordered = [...cards.filter(c => !isWild(c)), ...cards.filter(isWild)];
+    let completedNewBook = false;
+    let startedOverflow = null;
+    let targetBook = book;
+
+    // If tapping a completed 7/7 book, route to an existing open stack of that rank or create a new overflow stack
+    if (bookIsComplete(targetBook)) {
+      const openSame = team.books.find(b => b.rank === targetBook.rank && !bookIsComplete(b));
+      if (openSame) {
+        targetBook = openSame;
+      } else {
+        targetBook = { id: nextBookId++, rank: targetBook.rank, cards: [], isOverflow: true };
+        team.books.push(targetBook);
+        startedOverflow = targetBook;
+      }
+    }
+
+    let queue = [...ordered];
+    while (queue.length > 0) {
+      const space = 7 - targetBook.cards.length;
+      const chunk = queue.splice(0, space);
+      const wasDone = bookIsComplete(targetBook);
+      targetBook.cards.push(...chunk);
+      if (!wasDone && bookIsComplete(targetBook)) {
+        completedNewBook = true;
+      }
+      if (queue.length > 0) {
+        targetBook = { id: nextBookId++, rank: targetBook.rank, cards: [], isOverflow: true };
+        team.books.push(targetBook);
+        startedOverflow = targetBook;
+      }
+    }
+    return { targetBook, completedNewBook, startedOverflow };
+  }
+
+  function canPickUpDiscard(player) {
+    if (settings.discardRule === 'none') return false;
+    if (state.discard.length === 0) return false;
+    const top = state.discard[state.discard.length - 1];
+    if (isWild(top) || top.rank === '3') return false;
+    const matchingNats = player.hand.filter(c => !isWild(c) && c.rank === top.rank);
+    return matchingNats.length >= 2;
+  }
+
+  // --- Ask Partner to Go Out (2v2 Rule) ---
+  function aiPartnerApprovesGoOut() {
+    if (settings.mode !== '2v2') return { ok: true };
+    const me = myPlayer();
+    const partner = state.players.find(pl => pl.team === me.team && pl.idx !== me.idx);
+    if (!partner) return { ok: true };
+    if (mp.active && partner.isHuman) {
+      // In online multiplayer, allow going out (teammates coordinate directly / via prompt)
+      return { ok: true, reason: `${partner.name} approved!` };
+    }
+    let pen = 0;
+    for (const c of partner.hand) pen += cardPoints(c, true);
+    for (const c of partner.foot) pen += cardPoints(c, true);
+    const hasBad3 = partner.hand.some(isBad3);
+    if (!partner.inFoot && pen >= 320) {
+      return {
+        ok: false,
+        reason: hasBad3
+          ? 'Partner says "No, wait!" — still holding a 3 (-300 pts) and in Hand.'
+          : `Partner says "No, wait!" — still in Hand with ${partner.hand.length + partner.foot.length} cards.`
+      };
+    }
+    if (hasBad3 && partner.hand.length >= 4) {
+      return { ok: false, reason: 'Partner says "Hold on!" — needs one more turn to discard a 3.' };
+    }
+    return { ok: true, reason: 'Partner says "Yes, go out!"' };
+  }
+
+  function askHumanForPartnerGoOut(onDecide) {
+    state.phase = 'await_partner';
+    const you = myPlayer();
+    let yourPen = 0;
+    for (const c of you.hand) yourPen += cardPoints(c, true);
+    for (const c of you.foot) yourPen += cardPoints(c, true);
+
+    document.getElementById('partnerModalTitle').textContent = 'Partner Asks: May I Go Out?';
+    document.getElementById('partnerModalBody').innerHTML = `
+      <p style="margin-top:0;"><strong>Partner (AI)</strong> is ready to empty their Foot and end Round ${state.round} (+100 go-out bonus)!</p>
+      <p style="margin-bottom:0;color:#b7d6c5;">Your remaining cards: <strong>${you.inFoot ? 'Foot' : 'Hand'} (${you.hand.length})</strong>${!you.inFoot ? ` + Foot (${you.foot.length})` : ''} — Penalty if round ends now: <strong>-${yourPen} pts</strong>.</p>
+    `;
+    const footer = document.getElementById('partnerModalFooter');
+    footer.innerHTML = '';
+    footer.appendChild(makeBtn('No, Wait!', 'btn-ghost', () => {
+      document.getElementById('partnerModal').classList.remove('open');
+      onDecide(false);
+    }));
+    footer.appendChild(makeBtn('Yes, Go Out!', 'btn-gold', () => {
+      document.getElementById('partnerModal').classList.remove('open');
+      onDecide(true);
+    }));
+    document.getElementById('partnerModal').classList.add('open');
+  }
+
+  // --- Human Actions ---
+  function pushTurnUndo() {
+    const p = myPlayer();
+    const team = state.teams[p.team];
+    state.turnUndoStack.push({
+      hand: p.hand.map(c => ({ ...c })),
+      foot: p.foot.map(c => ({ ...c })),
+      inFoot: p.inFoot,
+      melded: team.melded,
+      books: team.books.map(b => ({ id: b.id, rank: b.rank, isOverflow: !!b.isOverflow, cards: b.cards.map(c => ({ ...c })) })),
+      stagedBookIds: [...state.stagedBookIds],
+      stagedCardsBackup: state.stagedCardsBackup.map(r => ({ bookId: r.bookId, cards: r.cards.map(c => ({ ...c })) })),
+      mustMeldCardId: state.mustMeldCardId
+    });
+  }
+
+  function humanUndoStep() {
+    if (!isHumanTurn() || state.phase !== 'play' || state.turnUndoStack.length === 0) return;
+    const snap = state.turnUndoStack.pop();
+    const p = myPlayer();
+    const team = state.teams[p.team];
+    p.hand = snap.hand;
+    p.foot = snap.foot;
+    p.inFoot = snap.inFoot;
+    team.melded = snap.melded;
+    team.books = snap.books;
+    state.stagedBookIds = new Set(snap.stagedBookIds);
+    state.stagedCardsBackup = snap.stagedCardsBackup;
+    state.mustMeldCardId = snap.mustMeldCardId;
+    state.selectedIds.clear();
+    sfx.tap();
+    showToast('Undid last play — cards returned to your hand.');
+    renderAll();
+  }
+
+  function humanDrawStock() {
+    if (!isHumanTurn() || state.phase !== 'draw') return;
+    state.turnUndoStack = [];
+    drawFromStock(myPlayer(), 2);
+    state.phase = 'play';
+    state.statusText = 'Meld cards, add to a book, or select 1 card to discard.';
+    sfx.draw();
+    renderAll();
+  }
+
+  function humanPickUpDiscard() {
+    if (!isHumanTurn() || state.phase !== 'draw') return;
+    if (settings.discardRule === 'none') {
+      showToast('Draw 2 from Stock (Discard pickup is off per your rule sheet).');
+      return;
+    }
+    const p = myPlayer();
+    if (!canPickUpDiscard(p)) {
+      sfx.error();
+      showToast('Need 2 natural cards matching the top discard (and no 3 or Joker on top).');
+      return;
+    }
+    const count = settings.discardRule === 'all' ? state.discard.length : Math.min(7, state.discard.length);
+    const taken = state.discard.splice(state.discard.length - count, count);
+    const top = taken[taken.length - 1];
+    state.turnUndoStack = [];
+    p.hand.push(...taken);
+    state.mustMeldCardId = top.id;
+    state.phase = 'play';
+    state.selectedIds.clear();
+    state.selectedIds.add(top.id);
+    let added = 0;
+    for (const c of p.hand) {
+      if (c.id !== top.id && !isWild(c) && c.rank === top.rank && added < 2) {
+        state.selectedIds.add(c.id);
+        added++;
+      }
+    }
+    sfx.draw();
+    state.statusText = `Picked up ${taken.length} discard${taken.length > 1 ? 's' : ''}. Meld the ${top.rank}${top.suit} now!`;
+    showToast(`Picked up ${taken.length} cards — meld the ${top.rank}${top.suit}!`);
+    renderAll();
+  }
+
+  function drawFromStock(player, n) {
+    for (let i = 0; i < n; i++) {
+      if (state.stock.length === 0) {
+        if (state.discard.length > 1) {
+          const top = state.discard.pop();
+          state.stock = state.discard.splice(0);
+          for (let k = state.stock.length - 1; k > 0; k--) {
+            const j = Math.floor(Math.random() * (k + 1));
+            [state.stock[k], state.stock[j]] = [state.stock[j], state.stock[k]];
+          }
+          state.discard = [top];
+        } else {
+          break;
+        }
+      }
+      player.hand.push(state.stock.pop());
+    }
+  }
+
+  function humanMeldSelected() {
+    if (!isHumanTurn() || state.phase !== 'play') return;
+    const p = myPlayer();
+    const team = state.teams[p.team];
+    const selected = p.hand.filter(c => state.selectedIds.has(c.id));
+    const check = validateNewMeld(selected);
+    if (!check.ok) {
+      sfx.error();
+      showToast(check.reason);
+      return;
+    }
+    if (team.books.some(b => b.rank === check.rank && !bookIsComplete(b))) {
+      sfx.error();
+      showToast(`Your team already has an open ${check.rank}s book — tap it to add cards!`);
+      return;
+    }
+
+    if (p.inFoot && selected.length === p.hand.length) {
+      const tempBook = { id: -1, rank: check.rank, cards: selected };
+      team.books.push(tempBook);
+      const okOut = teamCanGoOut(p.team);
+      team.books.pop();
+      if (!okOut) {
+        sfx.error();
+        showToast(`Need ${goOutReqs().label} before going out!`);
+        return;
+      }
+      const partnerAns = aiPartnerApprovesGoOut();
+      if (!partnerAns.ok) {
+        sfx.error();
+        showToast(partnerAns.reason);
+        return;
+      }
+    }
+
+    pushTurnUndo();
+    p.hand = p.hand.filter(c => !state.selectedIds.has(c.id));
+    const ordered = [...selected.filter(c => !isWild(c)), ...selected.filter(isWild)];
+    const book = { id: nextBookId++, rank: check.rank, cards: ordered.slice(0, 7) };
+    team.books.push(book);
+    if (ordered.length > 7) {
+      let extra = ordered.slice(7);
+      while (extra.length > 0) {
+        team.books.push({ id: nextBookId++, rank: check.rank, cards: extra.splice(0, 7), isOverflow: true });
+      }
+    }
+    state.selectedIds.clear();
+
+    if (state.mustMeldCardId && selected.some(c => c.id === state.mustMeldCardId)) {
+      state.mustMeldCardId = null;
+    }
+
+    if (!team.melded) {
+      state.stagedBookIds.add(book.id);
+      state.stagedCardsBackup.push({ bookId: book.id, cards: [...selected] });
+      const stagedPts = stagedPointsForTeam(p.team);
+      const req = ROUND_MINS[state.round - 1];
+      if (stagedPts >= req) {
+        team.melded = true;
+        state.stagedBookIds.clear();
+        state.stagedCardsBackup = [];
+        sfx.book();
+        showToast(`Initial meld met (${stagedPts} pts)!`);
+      } else {
+        sfx.meld();
+        showToast(`Staged ${stagedPts} / ${req} pts — add ${req - stagedPts} more pts or Undo.`);
+      }
+    } else {
+      if (bookIsComplete(book)) {
+        sfx.book();
+        showToast(`${bookIsClean(book) ? 'Red Book (+500)' : 'Black Book (+300)'} of ${book.rank}s!`);
+      } else {
+        sfx.meld();
+      }
+    }
+
+    activeBookTab = 0;
+    checkHandToFootOrOut(p, false);
+    renderAll();
+  }
+
+  function humanAddToBook(bookId) {
+    if (!isHumanTurn() || state.phase !== 'play') return;
+    const p = myPlayer();
+    const team = state.teams[p.team];
+    const book = team.books.find(b => b.id === bookId);
+    if (!book) return;
+
+    const selected = p.hand.filter(c => state.selectedIds.has(c.id));
+    if (selected.length === 0) {
+      showToast(`Select ${book.rank}s or Jokers first, then tap this book.`);
+      return;
+    }
+    const check = canAddToBook(book, selected);
+    if (!check.ok) {
+      sfx.error();
+      showToast(check.reason);
+      return;
+    }
+
+    if (p.inFoot && selected.length === p.hand.length) {
+      const snapBooks = team.books.map(b => ({ id: b.id, rank: b.rank, isOverflow: !!b.isOverflow, cards: [...b.cards] }));
+      addCardsWithOverflow(team, book, selected);
+      const okOut = teamCanGoOut(p.team);
+      team.books = snapBooks;
+      if (!okOut) {
+        sfx.error();
+        showToast(`Need ${goOutReqs().label} before going out!`);
+        return;
+      }
+      const partnerAns = aiPartnerApprovesGoOut();
+      if (!partnerAns.ok) {
+        sfx.error();
+        showToast(partnerAns.reason);
+        return;
+      }
+    }
+
+    pushTurnUndo();
+    p.hand = p.hand.filter(c => !state.selectedIds.has(c.id));
+    const res = addCardsWithOverflow(team, book, selected);
+    state.selectedIds.clear();
+
+    if (state.mustMeldCardId && selected.some(c => c.id === state.mustMeldCardId)) {
+      state.mustMeldCardId = null;
+    }
+
+    if (!team.melded && state.stagedBookIds.has(book.id)) {
+      const rec = state.stagedCardsBackup.find(r => r.bookId === book.id);
+      if (rec) rec.cards.push(...selected);
+      if (res.startedOverflow) {
+        state.stagedBookIds.add(res.startedOverflow.id);
+      }
+      const stagedPts = stagedPointsForTeam(p.team);
+      const req = ROUND_MINS[state.round - 1];
+      if (stagedPts >= req) {
+        team.melded = true;
+        state.stagedBookIds.clear();
+        state.stagedCardsBackup = [];
+        sfx.book();
+        showToast(`Initial meld met (${stagedPts} pts)!`);
+      } else {
+        sfx.meld();
+        showToast(`Staged ${stagedPts} / ${req} pts.`);
+      }
+    } else if (res.completedNewBook) {
+      sfx.book();
+      const doneBook = team.books.find(b => b.id === book.id) || res.targetBook;
+      showToast(`${bookIsClean(doneBook) ? 'Red Book (+500)' : 'Black Book (+300)'} of ${doneBook.rank}s complete!`);
+    } else if (res.startedOverflow) {
+      sfx.meld();
+      showToast(`Started overflow ${res.startedOverflow.rank}s stack (${res.startedOverflow.cards.length}/7)!`);
+    } else {
+      sfx.meld();
+    }
+
+    checkHandToFootOrOut(p, false);
+    renderAll();
+  }
+
+  function humanUndoStaged() {
+    if (!isHumanTurn() || state.stagedBookIds.size === 0) return;
+    const p = myPlayer();
+    const team = state.teams[p.team];
+    for (const rec of state.stagedCardsBackup) {
+      p.hand.push(...rec.cards);
+    }
+    team.books = team.books.filter(b => !state.stagedBookIds.has(b.id));
+    state.stagedBookIds.clear();
+    state.stagedCardsBackup = [];
+    state.selectedIds.clear();
+    sfx.tap();
+    showToast('Staged melds returned to your hand.');
+    renderAll();
+  }
+
+  function humanDiscard() {
+    if (!isHumanTurn() || state.phase !== 'play') return;
+    const p = myPlayer();
+    if (state.stagedBookIds.size > 0) {
+      const req = ROUND_MINS[state.round - 1];
+      sfx.error();
+      showToast(`Reach ${req} pts to complete your initial meld, or tap Undo.`);
+      return;
+    }
+    if (state.mustMeldCardId && p.hand.some(c => c.id === state.mustMeldCardId)) {
+      sfx.error();
+      showToast('You must meld the top discard card you picked up before discarding.');
+      return;
+    }
+    if (state.selectedIds.size !== 1) {
+      sfx.error();
+      showToast('Select exactly 1 card to discard.');
+      return;
+    }
+    const cardId = [...state.selectedIds][0];
+    const card = p.hand.find(c => c.id === cardId);
+    if (!card) return;
+
+    if (p.inFoot && p.hand.length === 1) {
+      if (!teamCanGoOut(p.team)) {
+        sfx.error();
+        showToast(`Cannot go out yet — need ${goOutReqs().label}!`);
+        return;
+      }
+      const partnerAns = aiPartnerApprovesGoOut();
+      if (!partnerAns.ok) {
+        sfx.error();
+        showToast(partnerAns.reason);
+        return;
+      }
+    }
+
+    p.hand = p.hand.filter(c => c.id !== cardId);
+    state.discard.push(card);
+    state.selectedIds.clear();
+    sfx.discard();
+
+    p.lastDiscard = card;
+    if (checkHandToFootOrOut(p, true)) {
+      renderAll();
+      if (mp.active) pushOnlineState();
+      return;
+    }
+    advanceTurn();
+  }
+
+  function checkHandToFootOrOut(player, wasDiscard) {
+    if (player.hand.length > 0) return false;
+    if (!player.inFoot) {
+      player.inFoot = true;
+      player.hand = player.foot.splice(0);
+      showToast(`${player.name} picked up ${player.isHuman ? 'your' : 'their'} Foot!`);
+      return false;
+    }
+    finishRound(player.team, player.name);
+    return true;
+  }
+
+  function advanceTurn() {
+    state.turn = (state.turn + 1) % state.players.length;
+    state.phase = 'draw';
+    state.selectedIds.clear();
+    state.turnUndoStack = [];
+    state.mustMeldCardId = null;
+    const curr = state.players[state.turn];
+    if (mp.active) {
+      if (curr.idx === mp.mySeat) {
+        state.statusText = settings.discardRule === 'none'
+          ? 'Your turn — Draw 2 cards from Stock.'
+          : 'Your turn — Draw 2 cards or pick up the Discard pile.';
+      } else {
+        state.statusText = curr.isHuman ? `Waiting for ${curr.name}...` : `${curr.name} is thinking...`;
+      }
+      renderAll();
+      pushOnlineState();
+      if (!curr.isHuman && mp.isHost) scheduleAI();
+      return;
+    }
+    if (curr.isHuman) {
+      state.statusText = settings.discardRule === 'none'
+        ? 'Your turn — Draw 2 cards from Stock.'
+        : 'Your turn — Draw 2 cards or pick up the Discard pile.';
+      renderAll();
+    } else {
+      state.statusText = `${curr.name} is thinking...`;
+      renderAll();
+      scheduleAI();
+    }
+  }
+
+  // --- AI Logic ---
+  function getBotTimings() {
+    if (settings.botSpeed === 'slow') return { think: 1100, post: 1850 };
+    if (settings.botSpeed === 'fast') return { think: 450, post: 550 };
+    return { think: 750, post: 1250 };
+  }
+
+  function scheduleAI() {
+    if (aiTimer) clearTimeout(aiTimer);
+    aiTimer = setTimeout(runAITurn, getBotTimings().think);
+  }
+
+  function finishAITurnWithPause(statusMsg, poppedDiscard = false) {
+    state.statusText = statusMsg;
+    renderAll();
+    if (poppedDiscard) {
+      const topCardEl = document.querySelector('#discardPile .card-face');
+      if (topCardEl) {
+        topCardEl.classList.remove('discard-pop');
+        void topCardEl.offsetWidth;
+        topCardEl.classList.add('discard-pop');
+      }
+      sfx.discard();
+    }
+    if (aiTimer) clearTimeout(aiTimer);
+    aiTimer = setTimeout(() => {
+      aiTimer = null;
+      if (!state || state.phase === 'round_over' || state.phase === 'game_over') return;
+      advanceTurn();
+    }, getBotTimings().post);
+  }
+
+  function runAITurn() {
+    aiTimer = null;
+    if (!state || state.phase === 'round_over' || state.phase === 'game_over' || state.phase === 'await_partner') return;
+    const p = state.players[state.turn];
+    if (p.isHuman) return;
+
+    const team = state.teams[p.team];
+    const actions = [];
+
+    // 1. Draw
+    let pickedDiscard = false;
+    if (canPickUpDiscard(p) && team.melded) {
+      const top = state.discard[state.discard.length - 1];
+      const count = settings.discardRule === 'all' ? state.discard.length : Math.min(7, state.discard.length);
+      const taken = state.discard.splice(state.discard.length - count, count);
+      p.hand.push(...taken);
+      pickedDiscard = true;
+      actions.push(`picked up ${taken.length} discard${taken.length > 1 ? 's' : ''}`);
+      const matches = p.hand.filter(c => !isWild(c) && c.rank === top.rank);
+      const existing = team.books.find(b => b.rank === top.rank && !bookIsComplete(b)) || team.books.find(b => b.rank === top.rank);
+      if (existing) {
+        p.hand = p.hand.filter(c => !matches.includes(c));
+        addCardsWithOverflow(team, existing, matches);
+      } else if (matches.length >= 3) {
+        p.hand = p.hand.filter(c => !matches.includes(c));
+        team.books.push({ id: nextBookId++, rank: top.rank, cards: matches });
+      }
+    }
+    if (!pickedDiscard) {
+      drawFromStock(p, 2);
+      actions.push('drew 2');
+    }
+
+    // 2. Melding (keep at least 1 card if partner needs to be asked or smart AI wants to wait)
+    const isPartnerOfHuman = (!mp.active && settings.mode === '2v2' && p.idx === 2);
+    const holdBack = isPartnerOfHuman || (settings.aiLevel === 'smart' && !aiShouldGoOut(p));
+    const didMeld = aiDoMelds(p, team, actions, holdBack);
+    if (didMeld && p.hand.length === 0) {
+      if (checkHandToFootOrOut(p, false)) {
+        renderAll();
+        return;
+      }
+      const holdBackAfterFoot = isPartnerOfHuman || (settings.aiLevel === 'smart' && !aiShouldGoOut(p));
+      aiDoMelds(p, team, actions, holdBackAfterFoot);
+      if (p.hand.length === 0) {
+        if (checkHandToFootOrOut(p, false)) {
+          renderAll();
+          return;
+        }
+      }
+    }
+
+    // 3. Discard (if Partner AI is about to go out, ask the Human first!)
+    if (p.hand.length > 0) {
+      if (isPartnerOfHuman && p.inFoot && p.hand.length === 1 && teamCanGoOut(p.team)) {
+        renderAll();
+        askHumanForPartnerGoOut((approved) => {
+          if (approved) {
+            const disc = p.hand.pop();
+            state.discard.push(disc);
+            finishRound(p.team, p.name);
+            renderAll();
+          } else {
+            // Partner cannot go out -> holds their last card and skips discard
+            state.statusText = 'Partner asked to go out — you said "No, wait!"';
+            showToast('Partner held back from going out.');
+            advanceTurn();
+          }
+        });
+        return;
+      }
+
+      if (p.inFoot && p.hand.length === 1 && !teamCanGoOut(p.team)) {
+        finishAITurnWithPause(`${p.name} ${actions.join(' • ')} (waiting for required books).`, false);
+        return;
+      }
+
+      if (!isPartnerOfHuman && settings.aiLevel === 'smart' && p.inFoot && p.hand.length === 1 && teamCanGoOut(p.team) && !aiShouldGoOut(p)) {
+        finishAITurnWithPause(`${p.name} ${actions.join(' • ')} (waiting for partner before going out).`, false);
+        return;
+      }
+
+      const disc = chooseAIDiscard(p, team);
+      p.hand = p.hand.filter(c => c.id !== disc.id);
+      p.lastDiscard = disc;
+      state.discard.push(disc);
+      const dLabel = disc.rank === 'JK' ? 'JOK' : `${disc.rank}${disc.suit}`;
+      actions.push(`discarded ${dLabel}`);
+      if (checkHandToFootOrOut(p, true)) {
+        renderAll();
+        return;
+      }
+      finishAITurnWithPause(`${p.name} ${actions.join(' • ')}.`, true);
+      return;
+    }
+
+    finishAITurnWithPause(`${p.name} ${actions.join(' • ')}.`, false);
+  }
+
+  function aiTeamTableScore(teamIdx) {
+    let pts = 0;
+    for (const b of state.teams[teamIdx].books) {
+      if (bookIsClean(b)) pts += 500;
+      else if (bookIsDirty(b)) pts += 300;
+      for (const c of b.cards) pts += cardPoints(c, false);
+    }
+    return pts;
+  }
+
+  function aiShouldGoOut(p) {
+    if (!teamCanGoOut(p.team)) return false;
+    // Check if opponents are dangerously close to going out
+    const oppTeam = 1 - p.team;
+    const oppCanOut = teamCanGoOut(oppTeam);
+    const oppDanger = oppCanOut && state.players.some(o => o.team === oppTeam && o.inFoot && o.hand.length <= 3);
+    if (oppDanger || state.stock.length < 16) return true;
+
+    // In 2v2, check AI teammate's hand/foot before going out!
+    const teammate = state.players.find(m => m.team === p.team && m.idx !== p.idx);
+    let partnerPen = 0;
+    let partnerHas3 = false;
+    if (teammate) {
+      for (const c of teammate.hand) {
+        partnerPen += cardPoints(c, true);
+        if (isBad3(c)) partnerHas3 = true;
+      }
+      for (const c of teammate.foot) partnerPen += cardPoints(c, true);
+      // Never strand partner with a -300 three or heavy unplayed hand/foot
+      if (partnerHas3) return false;
+      if (!teammate.inFoot && partnerPen >= 120) return false;
+      if (partnerPen >= 160) return false;
+    }
+
+    // If trailing in table score and we have 5/7 or 6/7 books about to finish, keep building!
+    const myTable = aiTeamTableScore(p.team) + 100 - partnerPen;
+    const oppTable = aiTeamTableScore(oppTeam);
+    const nearBooks = state.teams[p.team].books.some(b => !bookIsComplete(b) && b.cards.length >= 5);
+    if (myTable < oppTable && nearBooks) return false;
+
+    return true;
+  }
+
+  function aiDoMelds(p, team, actions, keepOneInFoot = false) {
+    let meldedAnything = false;
+    const req = ROUND_MINS[state.round - 1];
+    const mustKeep = (cardsToUse) => {
+      if (!p.inFoot) return false;
+      const remaining = p.hand.length - cardsToUse;
+      if (remaining > 0) return false;
+      if (keepOneInFoot) return true;
+      return !teamCanGoOut(p.team);
+    };
+
+    const getGroups = () => {
+      const byRank = {};
+      for (const c of p.hand) {
+        if (!isWild(c) && c.rank !== '3') {
+          if (!byRank[c.rank]) byRank[c.rank] = [];
+          byRank[c.rank].push(c);
+        }
+      }
+      return byRank;
+    };
+
+    if (!team.melded) {
+      const byRank = getGroups();
+      const wilds = p.hand.filter(isWild).sort((a,b) => cardPoints(b) - cardPoints(a));
+      let wildIdx = 0;
+      const proposed = [];
+      let totalPts = 0;
+
+      const ranksSorted = Object.keys(byRank).sort((a,b) => RANK_ORDER[b] - RANK_ORDER[a]);
+      for (const r of ranksSorted) {
+        const nats = byRank[r];
+        if (nats.length >= 3) {
+          const use = nats.slice(0, 7);
+          proposed.push({ rank: r, cards: use });
+          totalPts += use.reduce((s, c) => s + cardPoints(c), 0);
+        } else if (nats.length === 2 && wildIdx < wilds.length) {
+          const use = [...nats, wilds[wildIdx++]];
+          proposed.push({ rank: r, cards: use });
+          totalPts += use.reduce((s, c) => s + cardPoints(c), 0);
+        }
+      }
+
+      for (const prop of proposed) {
+        while (totalPts < req && wildIdx < wilds.length && prop.cards.length < 7) {
+          const nCount = prop.cards.filter(c => !isWild(c)).length;
+          const wCount = prop.cards.filter(isWild).length;
+          if (nCount > wCount + 1 && wCount < 3 && (wCount + 1 < 2 || nCount >= 4)) {
+            const w = wilds[wildIdx++];
+            prop.cards.push(w);
+            totalPts += cardPoints(w);
+          } else break;
+        }
+      }
+
+      if (totalPts >= req) {
+        const usedIds = new Set(proposed.flatMap(pr => pr.cards.map(c => c.id)));
+        if (mustKeep(usedIds.size)) return false;
+        for (const pr of proposed) {
+          p.hand = p.hand.filter(c => !pr.cards.some(u => u.id === c.id));
+          team.books.push({ id: nextBookId++, rank: pr.rank, cards: pr.cards });
+        }
+        team.melded = true;
+        meldedAnything = true;
+        actions.push(`laid down ${totalPts} pts`);
+      } else {
+        return false;
+      }
+    }
+
+    const existingRanks = [...new Set(team.books.map(b => b.rank))];
+    for (const rank of existingRanks) {
+      const matches = p.hand.filter(c => !isWild(c) && c.rank === rank);
+      if (matches.length === 0) continue;
+      const target = team.books.find(b => b.rank === rank && !bookIsComplete(b)) || team.books.find(b => b.rank === rank);
+      let take = matches;
+      if (mustKeep(take.length)) take = take.slice(0, Math.max(0, take.length - 1));
+      if (take.length > 0) {
+        p.hand = p.hand.filter(c => !take.includes(c));
+        const res = addCardsWithOverflow(team, target, take);
+        meldedAnything = true;
+        if (res.completedNewBook) actions.push(`finished ${bookIsClean(target) ? 'Red' : 'Black'} ${rank}s`);
+        else if (res.startedOverflow) actions.push(`started overflow ${rank}s`);
+      }
+    }
+
+    const byRank = getGroups();
+    for (const r of Object.keys(byRank)) {
+      if (byRank[r].length >= 3 && !team.books.some(b => b.rank === r && !bookIsComplete(b))) {
+        let use = byRank[r].slice(0, 7);
+        if (mustKeep(use.length)) continue;
+        p.hand = p.hand.filter(c => !use.includes(c));
+        team.books.push({ id: nextBookId++, rank: r, cards: use });
+        meldedAnything = true;
+        actions.push(`melded ${r}s`);
+      }
+    }
+
+    const wilds = p.hand.filter(isWild);
+    const neededBlack = goOutReqs().black || 1;
+    for (const w of wilds) {
+      if (p.inFoot && p.hand.length <= 2) break;
+      const counts = teamBookCounts(p.team);
+      const eligible = team.books.filter(b => {
+        if (bookIsComplete(b)) return false;
+        const n = bookNaturalCount(b);
+        const nw = bookWildCount(b) + 1;
+        if (nw > 3) return false;
+        if (nw >= 2 && n < 4) return false;
+        if (b.isOverflow && nw === 1) return n >= 1;
+        return n > nw;
+      });
+
+      let target = null;
+      if (settings.aiLevel === 'smart') {
+        // 1. Finish or grow an already-Black book first (never pollute a clean Red book unnecessarily)
+        target = eligible
+          .filter(b => bookWildCount(b) > 0)
+          .sort((a, b) => b.cards.length - a.cards.length)[0] || null;
+        // 2. Only convert a clean book if team still needs Black Books, preferring lower-value ranks
+        if (!target && counts.dirty < neededBlack) {
+          target = eligible
+            .filter(b => bookWildCount(b) === 0 && b.cards.length >= 3 && b.cards.length <= 6)
+            .sort((a, b) => RANK_ORDER[a.rank] - RANK_ORDER[b.rank])[0] || null;
+        }
+      } else {
+        target = eligible.find(b =>
+          bookWildCount(b) > 0 || (counts.dirty < neededBlack && b.cards.length >= 4)
+        ) || null;
+      }
+
+      if (target) {
+        p.hand = p.hand.filter(c => c.id !== w.id);
+        target.cards.push(w);
+        meldedAnything = true;
+        if (bookIsComplete(target)) actions.push(`finished Black ${target.rank}s`);
+      } else if (settings.aiLevel === 'smart' && counts.dirty < neededBlack) {
+        // Create a 2-natural + 1-Joker meld to accelerate Black Books
+        const g = getGroups();
+        const pairRank = Object.keys(g)
+          .filter(r => g[r].length === 2 && !team.books.some(b => b.rank === r && !bookIsComplete(b)))
+          .sort((a, b) => RANK_ORDER[a] - RANK_ORDER[b])[0];
+        if (pairRank && !mustKeep(3)) {
+          const pair = g[pairRank];
+          const use = [pair[0], pair[1], w];
+          p.hand = p.hand.filter(c => !use.some(u => u.id === c.id));
+          team.books.push({ id: nextBookId++, rank: pairRank, cards: use });
+          meldedAnything = true;
+          actions.push(`melded ${pairRank}s + Joker`);
+        }
+      }
+    }
+
+    return meldedAnything;
+  }
+
+  function chooseAIDiscard(p, team) {
+    const scored = p.hand.map(c => {
+      let score = 0;
+      if (isBad3(c)) score += 250;
+      else if (isBlack3(c)) score += 95;
+      else if (isWild(c)) score -= 200;
+      else {
+        const same = p.hand.filter(x => x.rank === c.rank).length;
+        if (same === 1) score += 45;
+        else if (same === 2) score += (settings.aiLevel === 'smart' ? -15 : 5);
+        else score -= 35;
+        if (settings.aiLevel === 'smart' && team.books.some(b => b.rank === c.rank)) score -= 80;
+        const oppTeam = state.teams[1 - p.team];
+        if (oppTeam.books.some(b => !bookIsComplete(b) && b.rank === c.rank)) score -= 35;
+        score -= cardPoints(c) * (settings.aiLevel === 'smart' ? 1.1 : 0.5);
+      }
+      return { card: c, score };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0].card;
+  }
+
+  // --- Scoring & Round End ---
+  function finishRound(winnerTeamIdx, winnerName) {
+    state.phase = state.round >= 4 ? 'game_over' : 'round_over';
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+
+    const breakdown = [0, 1].map(t => {
+      let cleanBooks = 0, dirtyBooks = 0, meldPts = 0, penaltyPts = 0;
+      for (const b of state.teams[t].books) {
+        if (bookIsClean(b)) cleanBooks++;
+        else if (bookIsDirty(b)) dirtyBooks++;
+        for (const c of b.cards) meldPts += cardPoints(c, false);
+      }
+      for (const p of state.players) {
+        if (p.team !== t) continue;
+        for (const c of p.hand) penaltyPts += cardPoints(c, true);
+        for (const c of p.foot) penaltyPts += cardPoints(c, true);
+      }
+      const cleanPts = cleanBooks * 500;
+      const dirtyPts = dirtyBooks * 300;
+      const goOutPts = (t === winnerTeamIdx) ? 100 : 0;
+      const pullPts = state.pullBonus[t] || 0;
+      const roundTotal = cleanPts + dirtyPts + meldPts + goOutPts + pullPts - penaltyPts;
+      state.scores[t] += roundTotal;
+      return { cleanBooks, dirtyBooks, cleanPts, dirtyPts, meldPts, goOutPts, pullPts, penaltyPts, roundTotal };
+    });
+
+    state.roundHistory.push({ round: state.round, winnerName, breakdown });
+    if (mp.active) pushOnlineState();
+    sfx.win();
+    openScoreModal(true, winnerName, breakdown);
+  }
+
+  // --- Rendering ---
+  function isHumanTurn() {
+    if (!state) return false;
+    if (mp.active) return state.turn === mp.mySeat && (state.phase === 'draw' || state.phase === 'play');
+    return state.players[state.turn].isHuman && (state.phase === 'draw' || state.phase === 'play');
+  }
+
+  function renderAll() {
+    renderTopBar();
+    renderPlayers();
+    renderPiles();
+    renderTeamReqs();
+    renderBooks();
+    renderActionBar();
+    renderHand();
+  }
+
+  function renderTopBar() {
+    document.getElementById('roundPill').textContent = `R${state.round} / 4`;
+    const mt = myTeamIdx();
+    const ot = oppTeamIdx();
+    document.getElementById('scoreUs').textContent = `Us: ${state.scores[mt].toLocaleString()}`;
+    document.getElementById('scoreThem').textContent = `Them: ${state.scores[ot].toLocaleString()}`;
+    const op = document.getElementById('onlinePill');
+    if (op) {
+      op.style.display = mp.active ? 'inline-block' : 'none';
+      if (mp.active) op.textContent = `● ${mp.roomCode}`;
+    }
+    document.getElementById('muteBtn').textContent = soundEnabled ? '🔊' : '🔇';
+    const banner = document.getElementById('statusBanner');
+    banner.textContent = state.statusText;
+    banner.classList.toggle('highlight', isHumanTurn());
+  }
+
+  function renderPlayers() {
+    const strip = document.getElementById('playersStrip');
+    strip.innerHTML = '';
+    const myIdx = mySeatIdx();
+    const mt = myTeamIdx();
+    for (const p of state.players) {
+      if (p.idx === myIdx) continue;
+      const el = document.createElement('div');
+      el.className = `player-chip ${p.team === mt ? 'partner' : 'opp'} ${state.turn === p.idx ? 'active' : ''}`;
+      const shortName = p.name.replace(' (AI)', '');
+      let discHtml = '<span style="font-size:9px;opacity:.45;">—</span>';
+      if (p.lastDiscard) {
+        const d = p.lastDiscard;
+        const dCls = isWild(d) ? 'is-wild' : (isRedSuit(d) ? 'is-red' : '');
+        const dTxt = d.rank === 'JK' ? 'JOK' : `${d.rank}${d.suit}`;
+        discHtml = `<span class="last-disc-tag ${dCls}" title="Last discarded">${dTxt}</span>`;
+      }
+      el.innerHTML = `
+        <div class="p-row">
+          <span class="p-name">${shortName}</span>
+          <span class="card-count">${p.hand.length}</span>
+        </div>
+        <div class="p-row">
+          <span class="stage-tag ${p.inFoot ? 'stage-foot' : 'stage-hand'}">${p.inFoot ? 'Foot' : 'Hand'}</span>
+          ${discHtml}
+        </div>
+      `;
+      strip.appendChild(el);
+    }
+  }
+
+  function renderPiles() {
+    const stockEl = document.getElementById('stockPile');
+    document.getElementById('stockCount').textContent = state.stock.length;
+    stockEl.classList.toggle('can-draw', isHumanTurn() && state.phase === 'draw');
+
+    const discEl = document.getElementById('discardPile');
+    discEl.innerHTML = '';
+    const canPick = isHumanTurn() && state.phase === 'draw' && canPickUpDiscard(myPlayer());
+    discEl.classList.toggle('can-pick', canPick);
+
+    if (state.discard.length === 0) {
+      discEl.textContent = 'Empty';
+    } else {
+      const top = state.discard[state.discard.length - 1];
+      const cardEl = buildCardEl(top, false);
+      cardEl.classList.add('pile-card');
+      discEl.appendChild(cardEl);
+
+      const badge = document.createElement('span');
+      badge.className = 'discard-badge';
+      badge.textContent = state.discard.length;
+      discEl.appendChild(badge);
+
+      if (settings.discardRule !== 'none' && (isBlack3(top) || isWild(top) || isRed3(top))) {
+        const blk = document.createElement('span');
+        blk.className = 'blocked-badge';
+        blk.textContent = isBlack3(top) ? '🔒 Blocked' : 'Locked';
+        discEl.appendChild(blk);
+      }
+    }
+  }
+
+  function renderTeamReqs() {
+    const box = document.getElementById('teamReqs');
+    const mt = myTeamIdx();
+    const c = teamBookCounts(mt);
+    const melded = state.teams[mt].melded;
+    const req = ROUND_MINS[state.round - 1];
+    const staged = stagedPointsForTeam(mt);
+    const goOutReady = teamCanGoOut(mt);
+    const reqs = goOutReqs();
+    const redLabel = reqs.red ? `${c.clean}/${reqs.red}` : `${c.clean}`;
+    const blkLabel = reqs.black ? `${c.dirty}/${reqs.black}` : `${c.dirty}`;
+    const redOk = reqs.red ? c.clean >= reqs.red : c.clean >= 1;
+    const blkOk = reqs.black ? c.dirty >= reqs.black : c.dirty >= 1;
+
+    box.innerHTML = `
+      <div class="req-row">
+        <span>Enter (${req})</span>
+        <span class="${melded ? 'req-ok' : 'req-no'}">${melded ? '✓ Met' : (staged > 0 ? `${staged}/${req}` : '—')}</span>
+      </div>
+      <div class="req-row">
+        <span><span class="req-dot dot-clean"></span>Red</span>
+        <span class="${redOk ? 'req-ok' : 'req-no'}">${redLabel}</span>
+      </div>
+      <div class="req-row">
+        <span><span class="req-dot dot-dirty"></span>Black</span>
+        <span class="${blkOk ? 'req-ok' : 'req-no'}">${blkLabel}</span>
+      </div>
+      <div class="req-row" style="border-top:1px solid rgba(255,255,255,0.08); padding-top:3px;">
+        <span>Go Out</span>
+        <span class="${goOutReady ? 'req-ok' : 'req-no'}">${goOutReady ? 'Ready' : 'Need Books'}</span>
+      </div>
+    `;
+  }
+
+  function renderBooks() {
+    const mt = myTeamIdx();
+    const ot = oppTeamIdx();
+    const usBooks = state.teams[mt].books;
+    const themBooks = state.teams[ot].books;
+    document.getElementById('usBookCount').textContent = usBooks.length;
+    document.getElementById('themBookCount').textContent = themBooks.length;
+    document.getElementById('tabUs').classList.toggle('active', activeBookTab === 0);
+    document.getElementById('tabThem').classList.toggle('active', activeBookTab === 1);
+
+    const grid = document.getElementById('booksGrid');
+    grid.innerHTML = '';
+    const list = activeBookTab === 0 ? usBooks : themBooks;
+
+    if (list.length === 0) {
+      grid.innerHTML = `<div class="books-empty">${activeBookTab === 0 ? 'No melds yet. Select 3+ matching cards below and tap Meld.' : 'Opponents have not melded yet.'}</div>`;
+      return;
+    }
+
+    const humanSelected = myPlayer().hand.filter(c => state.selectedIds.has(c.id));
+
+    const sorted = [...list].sort((a, b) => {
+      if (bookIsComplete(a) !== bookIsComplete(b)) return bookIsComplete(a) ? 1 : -1;
+      return RANK_ORDER[a.rank] - RANK_ORDER[b.rank];
+    });
+
+    for (const b of sorted) {
+      const tile = document.createElement('div');
+      const clean = bookIsClean(b);
+      const dirty = bookIsDirty(b);
+      const staged = state.stagedBookIds.has(b.id);
+      const addable = activeBookTab === 0 && isHumanTurn() && state.phase === 'play' && humanSelected.length > 0 && canAddToBook(b, humanSelected).ok;
+
+      tile.className = 'book-tile'
+        + (clean ? ' clean-done' : '')
+        + (dirty ? ' dirty-done' : '')
+        + (staged ? ' staged' : '')
+        + (addable ? ' can-add' : '');
+
+      const wCount = bookWildCount(b);
+      const tag = clean ? 'RED +500' : dirty ? 'BLACK +300' : (wCount > 0 ? `${wCount} Jkr` : 'Red');
+      const countText = `${b.cards.length}/7`;
+      tile.innerHTML = `
+        <div class="book-rank">${b.rank}</div>
+        <div class="book-count">${countText}</div>
+        <div class="book-tag">${tag}</div>
+      `;
+      if (activeBookTab === 0) {
+        tile.addEventListener('click', () => humanAddToBook(b.id));
+      }
+      grid.appendChild(tile);
+    }
+  }
+
+  function renderActionBar() {
+    const bar = document.getElementById('actionBar');
+    bar.innerHTML = '';
+
+    if (state.phase === 'round_over' || state.phase === 'game_over') {
+      const btn = makeBtn(state.phase === 'game_over' ? 'View Final Scores' : 'View Round Summary', 'btn-gold', () => {
+        const last = state.roundHistory[state.roundHistory.length - 1];
+        openScoreModal(true, last.winnerName, last.breakdown);
+      });
+      bar.appendChild(btn);
+      return;
+    }
+
+    if (!isHumanTurn()) {
+      const waitBtn = makeBtn(`${state.players[state.turn].name}'s Turn...`, 'btn-ghost', () => {}, true);
+      bar.appendChild(waitBtn);
+      return;
+    }
+
+    const p = myPlayer();
+    if (state.phase === 'draw') {
+      bar.appendChild(makeBtn('Draw 2 Cards', 'btn-gold', humanDrawStock));
+      if (settings.discardRule !== 'none') {
+        const canPick = canPickUpDiscard(p);
+        const pickLabel = settings.discardRule === 'all' ? `Pick Up Pile (${state.discard.length})` : `Pick Up Discard`;
+        bar.appendChild(makeBtn(pickLabel, 'btn-green', humanPickUpDiscard, !canPick));
+      }
+      return;
+    }
+
+    const selected = p.hand.filter(c => state.selectedIds.has(c.id));
+    const selPts = selected.reduce((s, c) => s + cardPoints(c, false), 0);
+    const validMeld = validateNewMeld(selected).ok;
+    const meldLabel = selected.length >= 3 && validMeld ? `Meld (${selPts} pts)` : 'Meld';
+
+    bar.appendChild(makeBtn(meldLabel, 'btn-green', humanMeldSelected, !validMeld));
+
+    const hasNaturalSelected = selected.some(c => !isWild(c));
+    const mt = myTeamIdx();
+    const matchingBook = (selected.length > 0 && hasNaturalSelected)
+      ? (state.teams[mt].books.find(b => !bookIsComplete(b) && canAddToBook(b, selected).ok)
+         || state.teams[mt].books.find(b => canAddToBook(b, selected).ok))
+      : null;
+    if (matchingBook) {
+      bar.appendChild(makeBtn(`+ Add to ${matchingBook.rank}s`, 'btn-gold', () => humanAddToBook(matchingBook.id)));
+    }
+
+    if (state.turnUndoStack.length > 0) {
+      bar.appendChild(makeBtn('↩ Undo', 'btn-ghost', humanUndoStep));
+    } else if (state.stagedBookIds.size > 0) {
+      bar.appendChild(makeBtn('Undo Melds', 'btn-ghost', humanUndoStaged));
+    }
+
+    const canDiscard = selected.length === 1 && state.stagedBookIds.size === 0 && !(state.mustMeldCardId && p.hand.some(c => c.id === state.mustMeldCardId));
+    const discLabel = (p.inFoot && p.hand.length === 1 && settings.mode === '2v2') ? 'Ask Partner & Go Out' : 'Discard';
+    bar.appendChild(makeBtn(discLabel, 'btn-red', humanDiscard, !canDiscard));
+  }
+
+  function makeBtn(label, cls, onClick, disabled = false) {
+    const b = document.createElement('button');
+    b.className = `btn ${cls}`;
+    b.textContent = label;
+    b.disabled = disabled;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function renderHand() {
+    const p = myPlayer();
+    const stagePill = document.getElementById('handStagePill');
+    stagePill.textContent = `${p.inFoot ? 'FOOT' : 'HAND'} (${p.hand.length})`;
+    stagePill.classList.toggle('in-foot', p.inFoot);
+    document.getElementById('footReserve').textContent = p.inFoot ? 'In Foot!' : `Foot: ${p.foot.length}`;
+    document.getElementById('sortBtn').textContent = `Sort: ${sortMode === 'rank' ? 'Rank' : 'Value'}`;
+
+    const sorted = [...p.hand].sort((a, b) => {
+      const a3 = a.rank === '3' ? 0 : 1;
+      const b3 = b.rank === '3' ? 0 : 1;
+      if (a3 !== b3) return a3 - b3;
+      if (sortMode === 'value') {
+        const diff = cardPoints(b, false) - cardPoints(a, false);
+        if (diff !== 0) return diff;
+      }
+      const rDiff = RANK_ORDER[a.rank] - RANK_ORDER[b.rank];
+      if (rDiff !== 0) return rDiff;
+      return SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
+    });
+
+    const container = document.getElementById('handScroll');
+    container.innerHTML = '';
+    for (const c of sorted) {
+      const el = buildCardEl(c, true);
+      if (state.selectedIds.has(c.id)) el.classList.add('selected');
+      if (state.mustMeldCardId === c.id) el.classList.add('must-meld');
+      el.addEventListener('click', () => {
+        if (!isHumanTurn() || state.phase !== 'play') {
+          if (isHumanTurn() && state.phase === 'draw') showToast('Draw 2 cards from Stock first.');
+          return;
+        }
+        sfx.tap();
+        if (state.selectedIds.has(c.id)) state.selectedIds.delete(c.id);
+        else state.selectedIds.add(c.id);
+        renderBooks();
+        renderActionBar();
+        renderHand();
+      });
+      container.appendChild(el);
+    }
+  }
+
+  function buildCardEl(c, showPts) {
+    const el = document.createElement('div');
+    let cls = 'card-face ';
+    if (isWild(c)) cls += 'card-wild';
+    else if (isBad3(c)) cls += 'card-bad3';
+    else if (isBlack3(c)) cls += 'card-black3';
+    else cls += isRedSuit(c) ? 'card-red' : 'card-black';
+    el.className = cls;
+
+    const dispRank = c.rank === 'JK' ? 'JOK' : c.rank;
+    const center = c.rank === 'JK' ? '🃏' : c.suit;
+    const pts = isBad3(c) ? `-${cardPoints(c, true)}` : cardPoints(c, false);
+
+    el.innerHTML = `
+      <div class="card-corner">
+        <span class="card-rank">${dispRank}</span>
+        <span class="card-suit">${c.suit}</span>
+      </div>
+      <div class="card-center">${center}</div>
+      ${isWild(c) ? '<span class="wild-pill">WILD</span>' : ''}
+      ${isBad3(c) ? '<span class="bad-pill">DUMP</span>' : ''}
+      ${showPts ? `<div class="card-pts">${pts}</div>` : ''}
+    `;
+    return el;
+  }
+
+  // --- Toast ---
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  // --- Modals ---
+  function openRulesModal() {
+    document.getElementById('optMode').value = settings.mode;
+    document.getElementById('optDeal').value = String(settings.dealCount);
+    document.getElementById('optDiscard').value = settings.discardRule;
+    document.getElementById('optGoOut').value = settings.goOutRule;
+    document.getElementById('optRed3').value = settings.threeRule;
+    document.getElementById('optAI').value = settings.aiLevel;
+    document.getElementById('optSpeed').value = settings.botSpeed;
+    document.getElementById('optPull22').value = settings.pull22;
+    document.getElementById('rulesModal').classList.add('open');
+  }
+  function closeRulesModal() {
+    document.getElementById('rulesModal').classList.remove('open');
+  }
+
+  function openScoreModal(isRoundEnd, winnerName = '', breakdown = null) {
+    const title = document.getElementById('scoreModalTitle');
+    const body = document.getElementById('scoreModalBody');
+    const footer = document.getElementById('scoreModalFooter');
+
+    if (isRoundEnd && breakdown) {
+      const isGameOver = state.phase === 'game_over';
+      title.textContent = isGameOver ? 'Final Results (4 Rounds)' : `Round ${state.round} Complete`;
+      const mt = myTeamIdx(), ot = oppTeamIdx();
+      const b0 = breakdown[mt], b1 = breakdown[ot];
+      const winnerBanner = isGameOver
+        ? `<p style="margin-top:0;font-weight:800;color:var(--gold-bright);font-size:15px;">${state.scores[mt] >= state.scores[ot] ? '🏆 Your Team Wins!' : 'Opponents Win This Match!'}</p>`
+        : `<p style="margin-top:0;"><strong>${winnerName}</strong> went out!</p>`;
+
+      body.innerHTML = `
+        ${winnerBanner}
+        <table class="score-table">
+          <thead><tr><th>Category</th><th>Us</th><th>Them</th></tr></thead>
+          <tbody>
+            <tr><td>Red Books (+500)</td><td>${b0.cleanBooks} (${b0.cleanPts})</td><td>${b1.cleanBooks} (${b1.cleanPts})</td></tr>
+            <tr><td>Black Books (+300)</td><td>${b0.dirtyBooks} (${b0.dirtyPts})</td><td>${b1.dirtyBooks} (${b1.dirtyPts})</td></tr>
+            <tr><td>Cards on Table</td><td>+${b0.meldPts}</td><td>+${b1.meldPts}</td></tr>
+            <tr><td>Go Out Bonus</td><td>+${b0.goOutPts}</td><td>+${b1.goOutPts}</td></tr>
+            ${(b0.pullPts || b1.pullPts) ? `<tr><td>Exact-22 Bonus</td><td>+${b0.pullPts}</td><td>+${b1.pullPts}</td></tr>` : ''}
+            <tr><td>Hands &amp; Feet Left</td><td>-${b0.penaltyPts}</td><td>-${b1.penaltyPts}</td></tr>
+            <tr class="score-total-row"><td>Round Total</td><td>${b0.roundTotal}</td><td>${b1.roundTotal}</td></tr>
+            <tr class="score-total-row"><td>Match Total</td><td>${state.scores[mt].toLocaleString()}</td><td>${state.scores[ot].toLocaleString()}</td></tr>
+          </tbody>
+        </table>
+      `;
+      footer.innerHTML = '';
+      if (isGameOver) {
+        footer.appendChild(makeBtn('Play New Match', 'btn-gold', () => { closeScoreModal(); newGame(); }));
+      } else {
+        footer.appendChild(makeBtn(`Start Round ${state.round + 1} (Min ${ROUND_MINS[state.round]})`, 'btn-gold', () => {
+          closeScoreModal();
+          startRound(state.round + 1);
+        }));
+      }
+    } else {
+      title.textContent = 'Match Scoreboard';
+      const mt = myTeamIdx(), ot = oppTeamIdx();
+      let rows = state.roundHistory.map(h =>
+        `<tr><td>Round ${h.round}</td><td>${h.breakdown[mt].roundTotal}</td><td>${h.breakdown[ot].roundTotal}</td></tr>`
+      ).join('');
+      if (!rows) rows = `<tr><td colspan="3" style="text-align:center;opacity:.6;">No completed rounds yet</td></tr>`;
+      body.innerHTML = `
+        <table class="score-table">
+          <thead><tr><th>Round</th><th>Us</th><th>Them</th></tr></thead>
+          <tbody>
+            ${rows}
+            <tr class="score-total-row"><td>Total</td><td>${state.scores[mt].toLocaleString()}</td><td>${state.scores[ot].toLocaleString()}</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:12px;color:#a9cbb8;margin-bottom:0;">Current Round: ${state.round} of 4 • Initial Meld: ${ROUND_MINS[state.round - 1]} pts${state.pullBonus[mt] ? ` • Exact-22 Bonus: +${state.pullBonus[mt]}` : ''}</p>
+      `;
+      footer.innerHTML = '';
+      footer.appendChild(makeBtn('Close', 'btn-gold', closeScoreModal));
+    }
+
+    document.getElementById('scoreModal').classList.add('open');
+  }
+
+  function closeScoreModal() {
+    document.getElementById('scoreModal').classList.remove('open');
+  }
+
+  // --- Wire Events ---
+  document.getElementById('stockPile').addEventListener('click', humanDrawStock);
+  document.getElementById('discardPile').addEventListener('click', humanPickUpDiscard);
+
+  document.getElementById('tabUs').addEventListener('click', () => { activeBookTab = 0; renderBooks(); });
+  document.getElementById('tabThem').addEventListener('click', () => { activeBookTab = 1; renderBooks(); });
+
+  document.getElementById('sortBtn').addEventListener('click', () => {
+    sortMode = sortMode === 'rank' ? 'value' : 'rank';
+    sfx.tap();
+    renderHand();
+  });
+
+  document.getElementById('clearSelBtn').addEventListener('click', () => {
+    state.selectedIds.clear();
+    sfx.tap();
+    renderBooks();
+    renderActionBar();
+    renderHand();
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) sfx.tap();
+    renderTopBar();
+  });
+
+  document.getElementById('rulesBtn').addEventListener('click', openRulesModal);
+  document.getElementById('closeRulesBtn').addEventListener('click', closeRulesModal);
+  document.getElementById('cancelRulesBtn').addEventListener('click', closeRulesModal);
+
+  document.getElementById('mTabSettings').addEventListener('click', () => {
+    document.getElementById('mTabSettings').classList.add('active');
+    document.getElementById('mTabGuide').classList.remove('active');
+    document.getElementById('settingsPane').style.display = '';
+    document.getElementById('guidePane').style.display = 'none';
+  });
+  document.getElementById('mTabGuide').addEventListener('click', () => {
+    document.getElementById('mTabGuide').classList.add('active');
+    document.getElementById('mTabSettings').classList.remove('active');
+    document.getElementById('guidePane').style.display = '';
+    document.getElementById('settingsPane').style.display = 'none';
+  });
+
+  document.getElementById('applyNewGameBtn').addEventListener('click', () => {
+    settings.mode = document.getElementById('optMode').value;
+    settings.dealCount = parseInt(document.getElementById('optDeal').value, 10);
+    settings.discardRule = document.getElementById('optDiscard').value;
+    settings.goOutRule = document.getElementById('optGoOut').value;
+    settings.threeRule = document.getElementById('optRed3').value;
+    settings.aiLevel = document.getElementById('optAI').value;
+    settings.botSpeed = document.getElementById('optSpeed').value;
+    settings.pull22 = document.getElementById('optPull22').value;
+    saveSettings();
+    closeRulesModal();
+    newGame();
+    showToast('Started new game with updated rules.');
+  });
+
+  document.getElementById('scorePillBtn').addEventListener('click', () => openScoreModal(false));
+  document.getElementById('closeScoreBtn').addEventListener('click', closeScoreModal);
+  document.getElementById('scoreOkBtn').addEventListener('click', closeScoreModal);
+
+  // Pull 22 Modal Events
+  const pullHoldBtn = document.getElementById('pullHoldBtn');
+  pullHoldBtn.addEventListener('mousedown', startPulling);
+  pullHoldBtn.addEventListener('touchstart', startPulling, { passive: false });
+  window.addEventListener('mouseup', finishPulling);
+  window.addEventListener('touchend', finishPulling);
+  document.getElementById('skipPullBtn').addEventListener('click', closePullModalAndPlay);
+  document.getElementById('quickDealBtn').addEventListener('click', closePullModalAndPlay);
+  document.getElementById('startRoundAfterPullBtn').addEventListener('click', closePullModalAndPlay);
+
+  // Close modals on backdrop tap
+  document.getElementById('rulesModal').addEventListener('click', e => {
+    if (e.target.id === 'rulesModal') closeRulesModal();
+  });
+  document.getElementById('scoreModal').addEventListener('click', e => {
+    if (e.target.id === 'scoreModal' && state.phase !== 'round_over' && state.phase !== 'game_over') {
+      closeScoreModal();
+    }
+  });
+
+  // --- Home Screen, Pre-Game Setup & How-To Navigation ---
+  let gameStarted = false;
+
+  function showHomeView(which) {
+    document.getElementById('homeOverlay').classList.add('open');
+    document.getElementById('homeMenuView').style.display = which === 'menu' ? 'flex' : 'none';
+    document.getElementById('homeSetupView').style.display = which === 'setup' ? 'flex' : 'none';
+    document.getElementById('homeHowToView').style.display = which === 'howto' ? 'flex' : 'none';
+    document.getElementById('homeOnlineView').style.display = which === 'online' ? 'flex' : 'none';
+    document.getElementById('homeLobbyView').style.display = which === 'lobby' ? 'flex' : 'none';
+    document.getElementById('resumeGameBtn').style.display = gameStarted ? '' : 'none';
+
+    if (which === 'setup') {
+      document.getElementById('setupMode').value = settings.mode;
+      document.getElementById('setupDeal').value = String(settings.dealCount);
+      document.getElementById('setupDiscard').value = settings.discardRule;
+      document.getElementById('setupGoOut').value = settings.goOutRule;
+      document.getElementById('setupRed3').value = settings.threeRule;
+      document.getElementById('setupAI').value = settings.aiLevel;
+      document.getElementById('setupSpeed').value = settings.botSpeed;
+      document.getElementById('setupPull22').value = settings.pull22;
+    }
+  }
+
+  function closeHomeOverlay() {
+    document.getElementById('homeOverlay').classList.remove('open');
+  }
+
+  document.getElementById('homeBtn').addEventListener('click', () => {
+    sfx.tap();
+    showHomeView('menu');
+  });
+  document.getElementById('resumeGameBtn').addEventListener('click', () => {
+    sfx.tap();
+    closeHomeOverlay();
+  });
+  document.getElementById('homeStartBtn').addEventListener('click', () => {
+    sfx.tap();
+    showHomeView('setup');
+  });
+  document.getElementById('homeHowToBtn').addEventListener('click', () => {
+    sfx.tap();
+    launchVisualGuideFromHome();
+  });
+  document.getElementById('homeRulesBtn').addEventListener('click', () => {
+    sfx.tap();
+    showHomeView('howto');
+  });
+  document.getElementById('rulesToGuideBtn').addEventListener('click', () => {
+    sfx.tap();
+    launchVisualGuideFromHome();
+  });
+  document.getElementById('setupBackBtn').addEventListener('click', () => {
+    sfx.tap();
+    showHomeView('menu');
+  });
+  document.getElementById('setupBackXBtn').addEventListener('click', () => {
+    sfx.tap();
+    showHomeView('menu');
+  });
+  document.getElementById('howToBackBtn').addEventListener('click', () => {
+    sfx.tap();
+    showHomeView('menu');
+  });
+  document.getElementById('howToBackXBtn').addEventListener('click', () => {
+    sfx.tap();
+    showHomeView('menu');
+  });
+  document.getElementById('howToStartBtn').addEventListener('click', () => {
+    sfx.tap();
+    showHomeView('setup');
+  });
+
+
+
+  document.getElementById('dealAndPlayBtn').addEventListener('click', () => {
+    settings.mode = document.getElementById('setupMode').value;
+    settings.dealCount = parseInt(document.getElementById('setupDeal').value, 10);
+    settings.discardRule = document.getElementById('setupDiscard').value;
+    settings.goOutRule = document.getElementById('setupGoOut').value;
+    settings.threeRule = document.getElementById('setupRed3').value;
+    settings.aiLevel = document.getElementById('setupAI').value;
+    settings.botSpeed = document.getElementById('setupSpeed').value;
+    settings.pull22 = document.getElementById('setupPull22').value;
+    saveSettings();
+    stopOnlineSync();
+    mp.active = false;
+    gameStarted = true;
+    closeHomeOverlay();
+    newGame();
+  });
+
+  // --- Interactive UI Guide (Home Mini-Table + Live Mid-Game Tour) ---
+  const UI_ZONES = [
+    {
+      label: 'Top Bar',
+      selector: '.top-bar',
+      title: 'Top Bar, Scoreboard & Controls',
+      desc: 'Shows the current round (1–4). Tap "Us | Them" for the full scoreboard, 🏠 for Home, ? for this UI guide, 🔊 for sound, or ⚙️ for House Rules.'
+    },
+    {
+      label: 'Players',
+      selector: '#playersStrip',
+      title: 'AI Partner & Opponents',
+      desc: 'Green border = your Partner; red border = Opponents. Top row shows their name and card count; bottom row shows Hand/Foot plus a mini card badge of the last card they discarded.'
+    },
+    {
+      label: 'Stock',
+      selector: '#stockPile',
+      title: 'Stock Pile (Draw 2)',
+      desc: 'Tap the glowing Stock pile at the start of your turn to draw 2 cards. The badge shows how many cards remain in the draw deck.'
+    },
+    {
+      label: 'Discard',
+      selector: '#discardPile',
+      title: 'Discard Pile',
+      desc: 'Shows the most recently discarded card and total pile count. When your turn ends, the card you discard lands here.'
+    },
+    {
+      label: 'Tracker',
+      selector: '#teamReqs',
+      title: 'Team Progress & Go-Out Tracker',
+      desc: 'Tracks whether your team has met the round minimum ("Enter"), how many Red (+500) and Black (+300) books you have finished, and whether you are ready to Go Out.'
+    },
+    {
+      label: 'Books',
+      selector: '.books-panel',
+      title: 'Our Books & Their Books',
+      desc: "Switch tabs to view your team's books or the opponents'. Select matching cards in your hand and tap any highlighted green book tile to add cards—or over-stack natural cards onto completed 7/7 books."
+    },
+    {
+      label: 'Actions',
+      selector: '#actionBar',
+      title: 'Action Bar & Undo',
+      desc: 'Use Meld to lay down a new 3+ set, + Add to grow an existing book, ↩ Undo to pull back any plays from your current turn, and Discard to end your turn.'
+    },
+    {
+      label: 'Hand/Foot',
+      selector: '.hand-dock',
+      title: 'Your Hand & Foot Cards',
+      desc: 'Swipe left/right to browse your cards and tap to select them. The number in the bottom-right corner of each card shows its point value. 3s (-300 DUMP) always sit on the far left so you spot them right away; purple WILD = Joker.'
+    }
+  ];
+
+  // Live Interactive Visual UI Guide (used both from Home Screen and mid-game ? button)
+  let tourOpen = false;
+  let tourIdx = 0;
+  let tourReturnHome = false;
+
+  function renderSampleTableForGuide() {
+    const mk = (rank, suit) => ({ id: nextCardId++, rank, suit });
+    state = {
+      round: 1,
+      scores: [850, 500],
+      roundHistory: [],
+      pullBonus: [0, 0],
+      players: [
+        { idx: 0, name: 'You', team: 0, isHuman: true, hand: [
+          mk('5','♦'), mk('7','♥'), mk('9','♣'), mk('Q','♥'), mk('Q','♠'), mk('A','♦'), mk('2','♠'), mk('JK','★'), mk('3','♥')
+        ], foot: new Array(11).fill(null).map(() => mk('4','♣')), inFoot: false },
+        { idx: 1, name: 'West (AI)', team: 1, isHuman: false, hand: new Array(9).fill(null).map(() => mk('6','♠')), foot: new Array(11), inFoot: false, lastDiscard: mk('7','♣') },
+        { idx: 2, name: 'Partner (AI)', team: 0, isHuman: false, hand: new Array(7).fill(null).map(() => mk('8','♦')), foot: [], inFoot: true, lastDiscard: mk('4','♥') },
+        { idx: 3, name: 'East (AI)', team: 1, isHuman: false, hand: new Array(11).fill(null).map(() => mk('10','♣')), foot: new Array(11), inFoot: false, lastDiscard: mk('9','♦') }
+      ],
+      teams: [
+        {
+          melded: true,
+          books: [
+            { id: 901, rank: 'A', cards: [mk('A','♠'),mk('A','♥'),mk('A','♦'),mk('A','♣'),mk('A','♠'),mk('A','♥'),mk('A','♦')] },
+            { id: 902, rank: 'K', cards: [mk('K','♠'),mk('K','♥'),mk('K','♦'),mk('K','♣'),mk('K','♠'),mk('K','♥'),mk('JK','☆')] },
+            { id: 905, rank: 'K', isOverflow: true, cards: [mk('K','♦')] },
+            { id: 903, rank: 'Q', cards: [mk('Q','♠'),mk('Q','♥'),mk('Q','♦'),mk('Q','♣')] }
+          ]
+        },
+        {
+          melded: true,
+          books: [
+            { id: 904, rank: 'J', cards: [mk('J','♠'),mk('J','♥'),mk('J','♦'),mk('J','♣'),mk('J','♠')] }
+          ]
+        }
+      ],
+      stock: new Array(164).fill(null).map(() => mk('5','♣')),
+      discard: [mk('4','♠'), mk('6','♦'), mk('8','♥'), mk('9','♦')],
+      turn: 0,
+      phase: 'play',
+      selectedIds: new Set(),
+      stagedBookIds: new Set(),
+      stagedCardsBackup: [],
+      turnUndoStack: [],
+      mustMeldCardId: null,
+      partnerDeniedTurn: -1,
+      statusText: 'Visual UI Guide — Tap any highlighted area to see what it shows.'
+    };
+    activeBookTab = 0;
+    renderAll();
+  }
+
+  function launchVisualGuideFromHome() {
+    if (!gameStarted) {
+      renderSampleTableForGuide();
+    }
+    closeHomeOverlay();
+    openLiveTour(0, true);
+  }
+
+  function openLiveTour(startIdx = 0, returnHome = false) {
+    tourOpen = true;
+    tourIdx = startIdx;
+    tourReturnHome = returnHome;
+    document.getElementById('tourOverlay').classList.add('open');
+    // Allow layout to settle before measuring rects
+    requestAnimationFrame(() => renderLiveTour());
+  }
+
+  function closeLiveTour() {
+    tourOpen = false;
+    document.getElementById('tourOverlay').classList.remove('open');
+    if (tourReturnHome) {
+      tourReturnHome = false;
+      showHomeView('menu');
+    }
+  }
+
+  function renderLiveTour() {
+    if (!tourOpen) return;
+    const host = document.getElementById('tourHotspots');
+    host.innerHTML = '';
+
+    let activeRect = null;
+    UI_ZONES.forEach((z, idx) => {
+      const target = document.querySelector(z.selector);
+      if (!target) return;
+      const r = target.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+
+      const spot = document.createElement('div');
+      spot.className = 'tour-hotspot' + (idx === tourIdx ? ' active' : '');
+      spot.style.left = Math.max(2, r.left - 3) + 'px';
+      spot.style.top = Math.max(2, r.top - 3) + 'px';
+      spot.style.width = (r.width + 6) + 'px';
+      spot.style.height = (r.height + 6) + 'px';
+      spot.innerHTML = `<span class="tour-pin">${z.label}</span>`;
+      spot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.tap();
+        tourIdx = idx;
+        renderLiveTour();
+      });
+      host.appendChild(spot);
+      if (idx === tourIdx) activeRect = r;
+    });
+
+    const cur = UI_ZONES[tourIdx];
+    document.getElementById('tourTitle').textContent = cur.title;
+    document.getElementById('tourStep').textContent = `${tourIdx + 1} / ${UI_ZONES.length} • Tap any box`;
+    document.getElementById('tourDesc').textContent = cur.desc;
+
+    // Smartly position the floating card away from the highlighted area
+    const card = document.getElementById('tourCard');
+    const vh = window.innerHeight;
+    if (activeRect && activeRect.top > vh * 0.48) {
+      card.style.top = 'calc(var(--safe-top) + 14px)';
+      card.style.bottom = 'auto';
+    } else {
+      card.style.top = 'auto';
+      card.style.bottom = 'calc(var(--safe-bottom) + 14px)';
+    }
+  }
+
+  document.getElementById('uiGuideBtn').addEventListener('click', () => {
+    sfx.tap();
+    openLiveTour(0);
+  });
+  document.getElementById('tourPrevBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.tap();
+    tourIdx = (tourIdx - 1 + UI_ZONES.length) % UI_ZONES.length;
+    renderLiveTour();
+  });
+  document.getElementById('tourNextBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.tap();
+    tourIdx = (tourIdx + 1) % UI_ZONES.length;
+    renderLiveTour();
+  });
+  document.getElementById('tourDoneBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.tap();
+    closeLiveTour();
+  });
+  document.getElementById('tourOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'tourOverlay') closeLiveTour();
+  });
+  window.addEventListener('resize', () => {
+    if (tourOpen) renderLiveTour();
+  });
+
+
+  // --- Firebase Realtime Database REST Multiplayer (Works on data: URLs & Hosted Sites) ---
+  function normalizeDbUrl(raw) {
+    let u = (raw || '').trim().replace(/\/+$/, '');
+    if (u && !/^https:\/\//i.test(u)) u = 'https://' + u;
+    return u;
+  }
+
+  function loadSavedMpPrefs() {
+    try {
+      const savedUrl = localStorage.getItem('hf_fb_url');
+      if (savedUrl && !DEFAULT_FIREBASE_URL) mp.dbUrl = savedUrl;
+      const savedName = localStorage.getItem('hf_mp_name');
+      if (savedName) mp.playerName = savedName;
+    } catch (_) {}
+  }
+
+  function saveMpPrefs() {
+    try {
+      if (mp.dbUrl) localStorage.setItem('hf_fb_url', mp.dbUrl);
+      if (mp.playerName) localStorage.setItem('hf_mp_name', mp.playerName);
+    } catch (_) {}
+  }
+
+  function fbRoomUrl(code) {
+    return `${mp.dbUrl}/rooms/${code}.json`;
+  }
+
+  async function fbGet(code) {
+    const res = await fetch(fbRoomUrl(code));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }
+
+  async function fbPut(code, data) {
+    const res = await fetch(fbRoomUrl(code), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }
+
+  function serializeStateForFirebase() {
+    return {
+      round: state.round,
+      scores: state.scores,
+      roundHistory: state.roundHistory,
+      pullBonus: state.pullBonus,
+      players: state.players,
+      teams: state.teams,
+      stock: state.stock,
+      discard: state.discard,
+      turn: state.turn,
+      phase: state.phase,
+      statusText: state.statusText
+    };
+  }
+
+  function applyRemoteGameState(remote) {
+    if (!remote) return;
+    const prevPhase = state ? state.phase : null;
+    if (!state) {
+      state = {
+        selectedIds: new Set(),
+        stagedBookIds: new Set(),
+        stagedCardsBackup: [],
+        turnUndoStack: [],
+        mustMeldCardId: null,
+        partnerDeniedTurn: -1
+      };
+    }
+    state.round = remote.round || 1;
+    state.scores = remote.scores || [0, 0];
+    state.roundHistory = remote.roundHistory || [];
+    state.pullBonus = remote.pullBonus || [0, 0];
+    state.players = (remote.players || []).map(p => ({
+      ...p,
+      hand: p.hand || [],
+      foot: p.foot || [],
+      lastDiscard: p.lastDiscard || null
+    }));
+    state.teams = (remote.teams || [{ melded: false, books: [] }, { melded: false, books: [] }]).map(t => ({
+      melded: !!t.melded,
+      books: (t.books || []).map(b => ({ ...b, cards: b.cards || [] }))
+    }));
+    state.stock = remote.stock || [];
+    state.discard = remote.discard || [];
+    state.turn = remote.turn || 0;
+    state.phase = remote.phase || 'draw';
+    state.statusText = remote.statusText || '';
+    if (!isHumanTurn()) {
+      state.selectedIds.clear();
+      state.stagedBookIds.clear();
+      state.stagedCardsBackup = [];
+      state.turnUndoStack = [];
+    }
+    renderAll();
+
+    if ((state.phase === 'round_over' || state.phase === 'game_over') && prevPhase !== state.phase) {
+      const last = state.roundHistory[state.roundHistory.length - 1];
+      if (last) openScoreModal(true, last.winnerName, last.breakdown);
+    }
+
+    // If it's an AI seat's turn and we are Host, trigger AI
+    const curr = state.players[state.turn];
+    if (mp.isHost && curr && !curr.isHuman && (state.phase === 'draw' || state.phase === 'play') && !aiTimer) {
+      scheduleAI();
+    }
+  }
+
+  let currentRoomDoc = null;
+
+  async function pushOnlineState() {
+    if (!mp.active || !currentRoomDoc) return;
+    mp.pushing = true;
+    try {
+      currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
+      currentRoomDoc.gameState = serializeStateForFirebase();
+      mp.lastRev = currentRoomDoc.rev;
+      await fbPut(mp.roomCode, currentRoomDoc);
+    } catch (e) {
+      showToast('Sync error — check internet connection.');
+    } finally {
+      mp.pushing = false;
+    }
+  }
+
+  function stopOnlineSync() {
+    if (mp.pollTimer) { clearInterval(mp.pollTimer); mp.pollTimer = null; }
+  }
+
+  function startOnlinePolling() {
+    stopOnlineSync();
+    mp.pollTimer = setInterval(async () => {
+      if (!mp.active || mp.pushing) return;
+      try {
+        const doc = await fbGet(mp.roomCode);
+        if (!doc) return;
+        currentRoomDoc = doc;
+        if (doc.status === 'lobby') {
+          renderLobbyRoom(doc);
+        } else if (doc.status === 'playing') {
+          if (!gameStarted) {
+            gameStarted = true;
+            if (doc.settings) Object.assign(settings, doc.settings);
+            closeHomeOverlay();
+          }
+          if (doc.rev !== mp.lastRev) {
+            mp.lastRev = doc.rev;
+            applyRemoteGameState(doc.gameState);
+          }
+        }
+      } catch (_) {}
+    }, 1250);
+  }
+
+  function genRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let out = '';
+    for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function renderLobbyRoom(doc) {
+    document.getElementById('lobbyCodeVal').textContent = mp.roomCode;
+    const grid = document.getElementById('lobbySeats');
+    grid.innerHTML = '';
+    const seats = doc.seats || [];
+    const seatMeta = seats.length === 2
+      ? [{ label: 'Seat 1 • Team A', cls: 'team-a' }, { label: 'Seat 2 • Team B', cls: 'team-b' }]
+      : [
+          { label: 'Seat 1 • Team A', cls: 'team-a' },
+          { label: 'Seat 2 • Team B', cls: 'team-b' },
+          { label: 'Seat 3 • Team A', cls: 'team-a' },
+          { label: 'Seat 4 • Team B', cls: 'team-b' }
+        ];
+
+    seats.forEach((occ, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      const isMine = occ && occ.playerId === mp.playerId;
+      if (isMine) mp.mySeat = idx;
+      card.className = `seat-card ${seatMeta[idx].cls} ${isMine ? 'mine' : ''}`;
+      card.innerHTML = `
+        <div class="seat-top">${seatMeta[idx].label}</div>
+        <div class="seat-occupant">${occ ? occ.name + (isMine ? ' (You)' : '') : '🤖 Smart AI (Tap to take)'}</div>
+      `;
+      card.addEventListener('click', () => claimLobbySeat(idx));
+      grid.appendChild(card);
+    });
+
+    const startBtn = document.getElementById('lobbyStartBtn');
+    const statusEl = document.getElementById('lobbyStatus');
+    if (mp.isHost) {
+      startBtn.style.display = '';
+      statusEl.textContent = 'Share the room code with friends, then tap Deal & Start!';
+    } else {
+      startBtn.style.display = 'none';
+      statusEl.textContent = 'Waiting for host to start the match...';
+    }
+  }
+
+  async function claimLobbySeat(targetIdx) {
+    if (!currentRoomDoc || currentRoomDoc.status !== 'lobby') return;
+    const seats = currentRoomDoc.seats || [];
+    if (seats[targetIdx] && seats[targetIdx].playerId !== mp.playerId) {
+      showToast('That seat is already taken.');
+      return;
+    }
+    for (let i = 0; i < seats.length; i++) {
+      if (seats[i] && seats[i].playerId === mp.playerId) seats[i] = null;
+    }
+    seats[targetIdx] = { playerId: mp.playerId, name: mp.playerName };
+    mp.mySeat = targetIdx;
+    currentRoomDoc.seats = seats;
+    currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
+    renderLobbyRoom(currentRoomDoc);
+    try { await fbPut(mp.roomCode, currentRoomDoc); } catch (_) {}
+  }
+
+  function openOnlineScreen() {
+    loadSavedMpPrefs();
+    document.getElementById('mpNameInput').value = mp.playerName || '';
+    document.getElementById('mpDbInput').value = mp.dbUrl || '';
+    document.getElementById('mpError').textContent = '';
+    if (DEFAULT_FIREBASE_URL) {
+      document.getElementById('mpDbField').style.display = 'none';
+    }
+    showHomeView('online');
+  }
+
+  async function createOnlineRoom() {
+    const name = (document.getElementById('mpNameInput').value || '').trim() || 'Player 1';
+    const dbUrl = normalizeDbUrl(DEFAULT_FIREBASE_URL || document.getElementById('mpDbInput').value);
+    const err = document.getElementById('mpError');
+    if (!dbUrl || !dbUrl.includes('firebaseio.com') && !dbUrl.includes('firebasedatabase.app')) {
+      err.textContent = 'Enter a valid Firebase Realtime Database URL first.';
+      return;
+    }
+    err.textContent = 'Creating room...';
+    mp.dbUrl = dbUrl;
+    mp.playerName = name;
+    saveMpPrefs();
+
+    const code = genRoomCode();
+    const numSeats = settings.mode === '1v1' ? 2 : 4;
+    const seats = new Array(numSeats).fill(null);
+    seats[0] = { playerId: mp.playerId, name };
+    const doc = {
+      code,
+      hostId: mp.playerId,
+      status: 'lobby',
+      rev: 1,
+      settings: { ...settings, pull22: 'off' },
+      seats,
+      gameState: null
+    };
+    try {
+      await fbPut(code, doc);
+      mp.active = true;
+      mp.roomCode = code;
+      mp.isHost = true;
+      mp.mySeat = 0;
+      mp.lastRev = 1;
+      currentRoomDoc = doc;
+      err.textContent = '';
+      showHomeView('lobby');
+      renderLobbyRoom(doc);
+      startOnlinePolling();
+    } catch (e) {
+      err.textContent = 'Could not connect to Firebase. Check your Database URL & rules.';
+    }
+  }
+
+  async function joinOnlineRoom() {
+    const name = (document.getElementById('mpNameInput').value || '').trim() || 'Guest';
+    const dbUrl = normalizeDbUrl(DEFAULT_FIREBASE_URL || document.getElementById('mpDbInput').value);
+    const code = (document.getElementById('mpCodeInput').value || '').trim().toUpperCase();
+    const err = document.getElementById('mpError');
+    if (!dbUrl) { err.textContent = 'Enter your Firebase Realtime Database URL first.'; return; }
+    if (code.length < 4) { err.textContent = 'Enter the 4-letter room code.'; return; }
+    err.textContent = 'Joining room...';
+    mp.dbUrl = dbUrl;
+    mp.playerName = name;
+    saveMpPrefs();
+
+    try {
+      const doc = await fbGet(code);
+      if (!doc) { err.textContent = `Room "${code}" not found.`; return; }
+      const seats = doc.seats || [];
+      let seatIdx = seats.findIndex(s => s && s.playerId === mp.playerId);
+      if (seatIdx < 0) seatIdx = seats.findIndex(s => !s);
+      if (seatIdx < 0) { err.textContent = 'Room is already full.'; return; }
+
+      seats[seatIdx] = { playerId: mp.playerId, name };
+      doc.seats = seats;
+      doc.rev = (doc.rev || 0) + 1;
+      await fbPut(code, doc);
+
+      mp.active = true;
+      mp.roomCode = code;
+      mp.isHost = (doc.hostId === mp.playerId);
+      mp.mySeat = seatIdx;
+      mp.lastRev = doc.rev;
+      currentRoomDoc = doc;
+      err.textContent = '';
+      if (doc.status === 'playing' && doc.gameState) {
+        gameStarted = true;
+        closeHomeOverlay();
+        applyRemoteGameState(doc.gameState);
+      } else {
+        showHomeView('lobby');
+        renderLobbyRoom(doc);
+      }
+      startOnlinePolling();
+    } catch (e) {
+      err.textContent = 'Failed to join room. Check the URL & room code.';
+    }
+  }
+
+  async function hostStartOnlineMatch() {
+    if (!mp.isHost || !currentRoomDoc) return;
+    const seats = currentRoomDoc.seats || [];
+    const is2v2 = seats.length === 4;
+    settings.mode = is2v2 ? '2v2' : '1v1';
+    const prevPull = settings.pull22;
+    settings.pull22 = 'off'; // Start straight into Round 1 for synced online play
+
+    const defaultNames = is2v2 ? ['Seat 1 (AI)', 'West (AI)', 'Partner (AI)', 'East (AI)'] : ['Seat 1 (AI)', 'Opponent (AI)'];
+    const players = seats.map((occ, idx) => ({
+      idx,
+      name: occ ? occ.name : defaultNames[idx],
+      team: is2v2 ? (idx % 2 === 0 ? 0 : 1) : idx,
+      isHuman: !!occ,
+      hand: [],
+      foot: [],
+      inFoot: false,
+      lastDiscard: null
+    }));
+
+    state = {
+      round: 1,
+      scores: [0, 0],
+      roundHistory: [],
+      pullBonus: [0, 0],
+      players,
+      teams: [{ melded: false, books: [] }, { melded: false, books: [] }],
+      stock: [],
+      discard: [],
+      turn: 0,
+      phase: 'draw',
+      selectedIds: new Set(),
+      stagedBookIds: new Set(),
+      stagedCardsBackup: [],
+      turnUndoStack: [],
+      mustMeldCardId: null,
+      partnerDeniedTurn: -1,
+      statusText: ''
+    };
+    startRound(1);
+    settings.pull22 = prevPull;
+
+    currentRoomDoc.status = 'playing';
+    currentRoomDoc.settings = { ...settings, pull22: 'off' };
+    currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
+    currentRoomDoc.gameState = serializeStateForFirebase();
+    mp.lastRev = currentRoomDoc.rev;
+    gameStarted = true;
+    closeHomeOverlay();
+    renderAll();
+    try { await fbPut(mp.roomCode, currentRoomDoc); } catch (_) {}
+  }
+
+  document.getElementById('homeOnlineBtn').addEventListener('click', () => { sfx.tap(); openOnlineScreen(); });
+  document.getElementById('onlineBackBtn').addEventListener('click', () => { sfx.tap(); showHomeView('menu'); });
+  document.getElementById('onlineBackXBtn').addEventListener('click', () => { sfx.tap(); showHomeView('menu'); });
+  document.getElementById('mpCreateBtn').addEventListener('click', () => { sfx.tap(); createOnlineRoom(); });
+  document.getElementById('mpJoinBtn').addEventListener('click', () => { sfx.tap(); joinOnlineRoom(); });
+  document.getElementById('lobbyStartBtn').addEventListener('click', () => { sfx.tap(); hostStartOnlineMatch(); });
+  document.getElementById('lobbyLeaveBtn').addEventListener('click', () => { sfx.tap(); stopOnlineSync(); mp.active = false; showHomeView('menu'); });
+  document.getElementById('lobbyLeaveXBtn').addEventListener('click', () => { sfx.tap(); stopOnlineSync(); mp.active = false; showHomeView('menu'); });
+  document.getElementById('copyCodeBtn').addEventListener('click', () => {
+    const code = mp.roomCode;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+    }
+    showToast(`Copied room code: ${code}`);
+  });
+
+  // Initialize on Home Screen
+  window.addEventListener('load', () => {
+    showHomeView('menu');
+  });
+})();
+</script>
+</body>
+</html>
