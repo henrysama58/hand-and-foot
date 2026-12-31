@@ -4078,11 +4078,22 @@
     return out;
   }
 
+  function normalizeSeats(doc) {
+    const numSeats = (doc && doc.numSeats) || (doc && doc.settings && doc.settings.mode === '1v1' ? 2 : 4);
+    const raw = (doc && doc.seats) || {};
+    const out = new Array(numSeats).fill(null);
+    for (let i = 0; i < numSeats; i++) {
+      const occ = raw[i] || raw[String(i)];
+      if (occ && occ.playerId) out[i] = occ;
+    }
+    return out;
+  }
+
   function renderLobbyRoom(doc) {
     document.getElementById('lobbyCodeVal').textContent = mp.roomCode;
     const grid = document.getElementById('lobbySeats');
     grid.innerHTML = '';
-    const seats = doc.seats || [];
+    const seats = normalizeSeats(doc);
     const seatMeta = seats.length === 2
       ? [{ label: 'Seat 1 • Team A', cls: 'team-a' }, { label: 'Seat 2 • Team B', cls: 'team-b' }]
       : [
@@ -4119,7 +4130,7 @@
 
   async function claimLobbySeat(targetIdx) {
     if (!currentRoomDoc || currentRoomDoc.status !== 'lobby') return;
-    const seats = currentRoomDoc.seats || [];
+    const seats = normalizeSeats(currentRoomDoc);
     if (seats[targetIdx] && seats[targetIdx].playerId !== mp.playerId) {
       showToast('That seat is already taken.');
       return;
@@ -4172,6 +4183,7 @@
       hostId: mp.playerId,
       status: 'lobby',
       rev: 1,
+      numSeats,
       settings: { ...settings, pull22: 'off' },
       seats,
       gameState: null
@@ -4209,7 +4221,7 @@
     try {
       const doc = await fbGet(code);
       if (!doc) { err.textContent = `Room "${code}" not found.`; return; }
-      const seats = doc.seats || [];
+      const seats = normalizeSeats(doc);
       let seatIdx = seats.findIndex(s => s && s.playerId === mp.playerId);
       if (seatIdx < 0) seatIdx = seats.findIndex(s => !s);
       if (seatIdx < 0) { err.textContent = 'Room is already full.'; return; }
@@ -4242,7 +4254,7 @@
 
   async function hostStartOnlineMatch() {
     if (!mp.isHost || !currentRoomDoc) return;
-    const seats = currentRoomDoc.seats || [];
+    const seats = normalizeSeats(currentRoomDoc);
     const is2v2 = seats.length === 4;
     settings.mode = is2v2 ? '2v2' : '1v1';
     const prevPull = settings.pull22;
