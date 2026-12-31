@@ -2004,7 +2004,7 @@
   // FIREBASE REALTIME DATABASE URL (Optional — for Online Multiplayer)
   // Paste your Firebase Realtime Database URL below so your Shortcut / friends
   // connect automatically without typing it (e.g. 'https://my-app-default-rtdb.firebaseio.com')
-  const DEFAULT_FIREBASE_URL = 'https://hand-and-foot-e2650-default-rtdb.firebaseio.com/'
+  const DEFAULT_FIREBASE_URL = '';
   // =========================================================================
 
   // --- Constants & Rules ---
@@ -2123,12 +2123,32 @@
   let activeBookTab = 0;
   let sortMode = 'rank';
 
+  function getOrCreatePlayerId() {
+    try {
+      let id = sessionStorage.getItem('hf_mp_player_id');
+      if (!id) {
+        id = 'p_' + Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem('hf_mp_player_id', id);
+      }
+      return id;
+    } catch (_) {
+      return 'p_' + Math.random().toString(36).slice(2, 10);
+    }
+  }
+
+  function saveActiveRoomSession(code) {
+    try {
+      if (code) sessionStorage.setItem('hf_mp_active_room', code);
+      else sessionStorage.removeItem('hf_mp_active_room');
+    } catch (_) {}
+  }
+
   // Online Multiplayer State
   const mp = {
     active: false,
     dbUrl: DEFAULT_FIREBASE_URL,
     roomCode: '',
-    playerId: 'p_' + Math.random().toString(36).slice(2, 10),
+    playerId: getOrCreatePlayerId(),
     playerName: '',
     mySeat: 0,
     isHost: false,
@@ -3901,6 +3921,7 @@
     settings.pull22 = document.getElementById('setupPull22').value;
     saveSettings();
     stopOnlineSync();
+    saveActiveRoomSession('');
     mp.active = false;
     gameStarted = true;
     closeHomeOverlay();
@@ -4273,6 +4294,7 @@
         if (!doc || doc.status === 'closed') {
           stopOnlineSync();
           if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+          saveActiveRoomSession('');
           mp.active = false;
           mp.isHost = false;
           mp.roomCode = '';
@@ -4436,6 +4458,7 @@
     if (code && mp.dbUrl) {
       try { await fbDelete(code); } catch (_) {}
     }
+    saveActiveRoomSession('');
     mp.active = false;
     mp.isHost = false;
     mp.roomCode = '';
@@ -4461,6 +4484,7 @@
       currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
       try { await fbPut(code, currentRoomDoc); } catch (_) {}
     }
+    saveActiveRoomSession('');
     mp.active = false;
     mp.isHost = false;
     mp.roomCode = '';
@@ -4538,6 +4562,7 @@
       mp.active = true;
       mp.roomCode = code;
       mp.isHost = true;
+      saveActiveRoomSession(code);
       mp.mySeat = 0;
       mp.lastRev = 1;
       currentRoomDoc = doc;
@@ -4565,12 +4590,28 @@
 
     try {
       const doc = await fbGet(code);
-      if (!doc) { err.textContent = `Room "${code}" not found.`; return; }
+      if (!doc || doc.status === 'closed') {
+        saveActiveRoomSession('');
+        err.textContent = `Room "${code}" not found.`;
+        return;
+      }
       const seats = normalizeSeats(doc);
       let seatIdx = seats.findIndex(s => s && s.playerId === mp.playerId);
+      let reclaimedOldId = null;
+      if (seatIdx < 0) {
+        const lowerName = name.trim().toLowerCase();
+        const nameIdx = seats.findIndex(s => s && s.name && s.name.trim().toLowerCase() === lowerName);
+        if (nameIdx >= 0 && (doc.status === 'playing' || !seats.some(s => !s))) {
+          seatIdx = nameIdx;
+          reclaimedOldId = seats[nameIdx].playerId;
+        }
+      }
       if (seatIdx < 0) seatIdx = seats.findIndex(s => !s);
       if (seatIdx < 0) { err.textContent = 'Room is already full.'; return; }
 
+      if (reclaimedOldId && doc.hostId === reclaimedOldId) {
+        doc.hostId = mp.playerId;
+      }
       seats[seatIdx] = { playerId: mp.playerId, name };
       doc.seats = seats;
       doc.rev = (doc.rev || 0) + 1;
@@ -4582,7 +4623,9 @@
       mp.mySeat = seatIdx;
       mp.lastRev = doc.rev;
       currentRoomDoc = doc;
+      saveActiveRoomSession(code);
       err.textContent = '';
+      if (doc.settings) Object.assign(settings, doc.settings);
       if (doc.status === 'playing' && doc.gameState) {
         gameStarted = true;
         closeHomeOverlay();
@@ -4770,7 +4813,21 @@
       document.getElementById('mpCodeInput').value = inviteRoom;
       openOnlineScreen(`Invited to room ${inviteRoom} — enter your name & tap Join!`);
     } else {
-      showHomeView('menu');
+      let resumeCode = '';
+      try { resumeCode = (sessionStorage.getItem('hf_mp_active_room') || '').trim().toUpperCase(); } catch (_) {}
+      loadSavedMpPrefs();
+      const dbReady = normalizeDbUrl(DEFAULT_FIREBASE_URL || mp.dbUrl);
+      if (resumeCode && dbReady) {
+        document.getElementById('mpNameInput').value = mp.playerName || 'Player';
+        document.getElementById('mpDbInput').value = dbReady;
+        document.getElementById('mpCodeInput').value = resumeCode;
+        showHomeView('menu');
+        joinOnlineRoom().then(() => {
+          if (mp.active) showToast(`Reconnected to room ${resumeCode}!`);
+        });
+      } else {
+        showHomeView('menu');
+      }
     }
   });
 })();
