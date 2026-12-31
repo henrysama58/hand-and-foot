@@ -75,8 +75,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 6px;
+    padding: 6px 10px;
     background: rgba(6, 22, 15, 0.78);
     border-bottom: 1px solid var(--panel-border);
     backdrop-filter: blur(8px);
@@ -86,21 +86,24 @@
 
   .brand-round {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+    flex-shrink: 0;
   }
 
   .round-pill {
     background: linear-gradient(135deg, var(--gold), #c89427);
     color: #1a1203;
     font-weight: 800;
-    font-size: 12px;
-    padding: 4px 9px;
+    font-size: 11px;
+    padding: 3px 8px;
     border-radius: 999px;
     white-space: nowrap;
     letter-spacing: 0.2px;
     box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    line-height: 1.15;
   }
 
   .min-pill {
@@ -113,16 +116,19 @@
   .score-pill {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     background: rgba(255,255,255,0.08);
     border: 1px solid rgba(255,255,255,0.14);
     border-radius: 999px;
-    padding: 5px 10px;
-    font-size: 11.5px;
+    padding: 5px 9px;
+    font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
     transition: background 0.15s;
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
   }
   .score-pill:active { background: rgba(255,255,255,0.16); }
   .score-us { color: #7ef2b1; }
@@ -131,7 +137,8 @@
   .top-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    flex-shrink: 0;
   }
 
   .icon-btn {
@@ -1399,15 +1406,16 @@
     text-overflow: ellipsis;
   }
   .online-pill {
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 800;
-    padding: 2px 7px;
+    padding: 2px 6px;
     border-radius: 999px;
     background: rgba(52, 211, 153, 0.22);
     color: #7ef2b1;
     border: 1px solid rgba(52, 211, 153, 0.45);
     display: none;
     white-space: nowrap;
+    line-height: 1.15;
   }
 
   @keyframes pulseGold {
@@ -1416,6 +1424,11 @@
   }
 
   @media (min-width: 640px) {
+    .top-bar { gap: 8px; padding: 8px 12px; }
+    .brand-round { flex-direction: row; align-items: center; gap: 8px; }
+    .round-pill { font-size: 12px; padding: 4px 9px; }
+    .online-pill { font-size: 10px; padding: 2px 7px; }
+    .score-pill { font-size: 11.5px; padding: 5px 10px; gap: 7px; }
     .card-face { width: 72px; height: 102px; }
     .hand-scroll .card-face { margin-left: -14px; }
     .card-rank { font-size: 18px; }
@@ -1991,7 +2004,7 @@
   // FIREBASE REALTIME DATABASE URL (Optional — for Online Multiplayer)
   // Paste your Firebase Realtime Database URL below so your Shortcut / friends
   // connect automatically without typing it (e.g. 'https://my-app-default-rtdb.firebaseio.com')
-  const DEFAULT_FIREBASE_URL = 'https://hand-and-foot-e2650-default-rtdb.firebaseio.com/';
+  const DEFAULT_FIREBASE_URL = '';
   // =========================================================================
 
   // --- Constants & Rules ---
@@ -2122,6 +2135,8 @@
     pollTimer: null,
     lastRev: -1,
     pushing: false,
+    pendingPush: false,
+    pollEpoch: 0,
     askedModalShownRev: -1
   };
 
@@ -2199,10 +2214,12 @@
     if (firstIdx < 0) firstIdx = 0;
     state.discard.push(state.stock.splice(firstIdx, 1)[0]);
 
-    state.turn = (roundNum - 1) % state.players.length;
+    const firstHuman = state.players.findIndex(p => p.isHuman);
+    const baseSeat = firstHuman >= 0 ? firstHuman : 0;
+    state.turn = (baseSeat + roundNum - 1) % state.players.length;
     activeBookTab = 0;
 
-    if (settings.pull22 === 'on' && settings.dealCount === 11) {
+    if (settings.pull22 === 'on' && settings.dealCount === 11 && !mp.active) {
       state.phase = 'pull22';
       renderAll();
       openPull22Modal();
@@ -2213,11 +2230,24 @@
 
   function beginRoundPlay() {
     state.phase = 'draw';
-    if (state.players[state.turn].isHuman) {
+    const curr = state.players[state.turn];
+    if (mp.active) {
+      if (curr.idx === mp.mySeat) {
+        state.statusText = `Round ${state.round} (Min ${ROUND_MINS[state.round - 1]} pts) — Draw 2 cards.`;
+      } else {
+        state.statusText = curr.isHuman
+          ? `Round ${state.round} — Waiting for ${curr.name}...`
+          : `Round ${state.round} — ${curr.name} starts...`;
+      }
+      renderAll();
+      if (!curr.isHuman && mp.isHost && !mp.pushing) scheduleAI();
+      return;
+    }
+    if (curr.isHuman) {
       state.statusText = `Round ${state.round} (Min ${ROUND_MINS[state.round - 1]} pts) — Draw 2 cards.`;
       renderAll();
     } else {
-      state.statusText = `Round ${state.round} — ${state.players[state.turn].name} starts...`;
+      state.statusText = `Round ${state.round} — ${curr.name} starts...`;
       renderAll();
       scheduleAI();
     }
@@ -2511,6 +2541,7 @@
     sfx.tap();
     showToast('Undid last play — cards returned to your hand.');
     renderAll();
+    if (mp.active) pushOnlineState();
   }
 
   function humanDrawStock() {
@@ -2521,6 +2552,7 @@
     state.statusText = 'Meld cards, add to a book, or select 1 card to discard.';
     sfx.draw();
     renderAll();
+    if (mp.active) pushOnlineState();
   }
 
   function humanPickUpDiscard() {
@@ -2555,6 +2587,7 @@
     state.statusText = `Picked up ${taken.length} discard${taken.length > 1 ? 's' : ''}. Meld the ${top.rank}${top.suit} now!`;
     showToast(`Picked up ${taken.length} cards — meld the ${top.rank}${top.suit}!`);
     renderAll();
+    if (mp.active) pushOnlineState();
   }
 
   function drawFromStock(player, n) {
@@ -2655,6 +2688,7 @@
     activeBookTab = 0;
     checkHandToFootOrOut(p, false);
     renderAll();
+    if (mp.active) pushOnlineState();
   }
 
   function humanAddToBook(bookId) {
@@ -2734,6 +2768,7 @@
 
     checkHandToFootOrOut(p, false);
     renderAll();
+    if (mp.active) pushOnlineState();
   }
 
   function humanUndoStaged() {
@@ -2750,6 +2785,7 @@
     sfx.tap();
     showToast('Staged melds returned to your hand.');
     renderAll();
+    if (mp.active) pushOnlineState();
   }
 
   function humanDiscard() {
@@ -3622,7 +3658,23 @@
         </table>
       `;
       footer.innerHTML = '';
-      if (isGameOver) {
+      if (mp.active) {
+        if (mp.isHost) {
+          if (isGameOver) {
+            footer.appendChild(makeBtn('Play New Match', 'btn-gold', () => { closeScoreModal(); hostStartOnlineMatch(); }));
+          } else {
+            footer.appendChild(makeBtn(`Start Round ${state.round + 1} (Min ${ROUND_MINS[state.round]})`, 'btn-gold', () => {
+              closeScoreModal();
+              hostStartNextOnlineRound();
+            }));
+          }
+        } else {
+          const waitMsg = document.createElement('div');
+          waitMsg.style.cssText = 'font-size:12px;color:var(--gold-bright);font-weight:700;padding:8px 0;text-align:center;width:100%;';
+          waitMsg.textContent = isGameOver ? 'Waiting for host to start a new match...' : `Waiting for host to start Round ${state.round + 1}...`;
+          footer.appendChild(waitMsg);
+        }
+      } else if (isGameOver) {
         footer.appendChild(makeBtn('Play New Match', 'btn-gold', () => { closeScoreModal(); newGame(); }));
       } else {
         footer.appendChild(makeBtn(`Start Round ${state.round + 1} (Min ${ROUND_MINS[state.round]})`, 'btn-gold', () => {
@@ -4169,6 +4221,8 @@
     if ((state.phase === 'round_over' || state.phase === 'game_over') && prevPhase !== state.phase) {
       const last = state.roundHistory[state.roundHistory.length - 1];
       if (last) openScoreModal(true, last.winnerName, last.breakdown);
+    } else if ((prevPhase === 'round_over' || prevPhase === 'game_over') && (state.phase === 'draw' || state.phase === 'play')) {
+      closeScoreModal();
     }
 
     // If it's an AI seat's turn and we are Host, trigger AI
@@ -4182,12 +4236,21 @@
 
   async function pushOnlineState() {
     if (!mp.active || !currentRoomDoc) return;
+    mp.pollEpoch++;
+    if (mp.pushing) {
+      mp.pendingPush = true;
+      return;
+    }
     mp.pushing = true;
     try {
-      currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
-      currentRoomDoc.gameState = serializeStateForFirebase();
-      mp.lastRev = currentRoomDoc.rev;
-      await fbPut(mp.roomCode, currentRoomDoc);
+      do {
+        mp.pendingPush = false;
+        mp.pollEpoch++;
+        currentRoomDoc.rev = Math.max(currentRoomDoc.rev || 0, mp.lastRev || 0) + 1;
+        currentRoomDoc.gameState = serializeStateForFirebase();
+        mp.lastRev = currentRoomDoc.rev;
+        await fbPut(mp.roomCode, currentRoomDoc);
+      } while (mp.pendingPush && mp.active && currentRoomDoc);
     } catch (e) {
       showToast('Sync error — check internet connection.');
     } finally {
@@ -4203,8 +4266,10 @@
     stopOnlineSync();
     mp.pollTimer = setInterval(async () => {
       if (!mp.active || mp.pushing) return;
+      const myEpoch = mp.pollEpoch;
       try {
         const doc = await fbGet(mp.roomCode);
+        if (!mp.active || mp.pushing || myEpoch !== mp.pollEpoch) return;
         if (!doc || doc.status === 'closed') {
           stopOnlineSync();
           if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
@@ -4214,16 +4279,20 @@
           currentRoomDoc = null;
           gameStarted = false;
           closeRulesModal();
+          closeScoreModal();
           const badge = document.getElementById('onlinePill');
           if (badge) badge.style.display = 'none';
           showHomeView('menu');
           showToast('The host closed the room.');
           return;
         }
-        currentRoomDoc = doc;
         if (doc.status === 'lobby') {
+          currentRoomDoc = doc;
           renderLobbyRoom(doc);
         } else if (doc.status === 'playing') {
+          const remoteRev = doc.rev || 0;
+          if (remoteRev < mp.lastRev) return; // Never roll back to an older revision
+          currentRoomDoc = doc;
           if (doc.settings) Object.assign(settings, doc.settings);
           const seatsNow = normalizeSeats(doc);
           const myNewSeat = seatsNow.findIndex(x => x && x.playerId === mp.playerId);
@@ -4232,8 +4301,8 @@
             gameStarted = true;
             closeHomeOverlay();
           }
-          if (doc.rev !== mp.lastRev) {
-            mp.lastRev = doc.rev;
+          if (remoteRev > mp.lastRev) {
+            mp.lastRev = remoteRev;
             applyRemoteGameState(doc.gameState);
           }
         }
@@ -4528,57 +4597,93 @@
     }
   }
 
+  async function hostStartNextOnlineRound() {
+    if (!mp.isHost || !currentRoomDoc || !state) return;
+    mp.pollEpoch++;
+    mp.pushing = true;
+    try {
+      const prevPull = settings.pull22;
+      settings.pull22 = 'off';
+      startRound(state.round + 1);
+      settings.pull22 = prevPull;
+      currentRoomDoc.rev = Math.max(currentRoomDoc.rev || 0, mp.lastRev || 0) + 1;
+      currentRoomDoc.gameState = serializeStateForFirebase();
+      mp.lastRev = currentRoomDoc.rev;
+      renderAll();
+      await fbPut(mp.roomCode, currentRoomDoc);
+    } catch (_) {
+      showToast('Sync error starting next round.');
+    } finally {
+      mp.pushing = false;
+    }
+    const curr = state.players[state.turn];
+    if (curr && !curr.isHuman && mp.isHost && !aiTimer) scheduleAI();
+  }
+
   async function hostStartOnlineMatch() {
     if (!mp.isHost || !currentRoomDoc) return;
-    const seats = normalizeSeats(currentRoomDoc);
-    const is2v2 = seats.length === 4;
-    settings.mode = is2v2 ? '2v2' : '1v1';
-    const prevPull = settings.pull22;
-    settings.pull22 = 'off'; // Start straight into Round 1 for synced online play
+    mp.pollEpoch++;
+    mp.pushing = true;
+    try {
+      const seats = normalizeSeats(currentRoomDoc);
+      const is2v2 = seats.length === 4;
+      settings.mode = is2v2 ? '2v2' : '1v1';
+      const mySeatNow = seats.findIndex(x => x && x.playerId === mp.playerId);
+      if (mySeatNow >= 0) mp.mySeat = mySeatNow;
+      const prevPull = settings.pull22;
+      settings.pull22 = 'off'; // Start straight into Round 1 for synced online play
 
-    const defaultNames = is2v2 ? ['Seat 1 (AI)', 'West (AI)', 'Partner (AI)', 'East (AI)'] : ['Seat 1 (AI)', 'Opponent (AI)'];
-    const players = seats.map((occ, idx) => ({
-      idx,
-      name: occ ? occ.name : defaultNames[idx],
-      team: is2v2 ? (idx % 2 === 0 ? 0 : 1) : idx,
-      isHuman: !!occ,
-      hand: [],
-      foot: [],
-      inFoot: false,
-      lastDiscard: null
-    }));
+      const defaultNames = is2v2 ? ['Seat 1 (AI)', 'West (AI)', 'Partner (AI)', 'East (AI)'] : ['Seat 1 (AI)', 'Opponent (AI)'];
+      const players = seats.map((occ, idx) => ({
+        idx,
+        name: occ ? occ.name : defaultNames[idx],
+        team: is2v2 ? (idx % 2 === 0 ? 0 : 1) : idx,
+        isHuman: !!occ,
+        hand: [],
+        foot: [],
+        inFoot: false,
+        lastDiscard: null
+      }));
 
-    state = {
-      round: 1,
-      scores: [0, 0],
-      roundHistory: [],
-      pullBonus: [0, 0],
-      players,
-      teams: [{ melded: false, books: [] }, { melded: false, books: [] }],
-      stock: [],
-      discard: [],
-      turn: 0,
-      phase: 'draw',
-      selectedIds: new Set(),
-      stagedBookIds: new Set(),
-      stagedCardsBackup: [],
-      turnUndoStack: [],
-      mustMeldCardId: null,
-      partnerDeniedTurn: -1,
-      statusText: ''
-    };
-    startRound(1);
-    settings.pull22 = prevPull;
+      state = {
+        round: 1,
+        scores: [0, 0],
+        roundHistory: [],
+        pullBonus: [0, 0],
+        players,
+        teams: [{ melded: false, books: [] }, { melded: false, books: [] }],
+        stock: [],
+        discard: [],
+        turn: 0,
+        phase: 'draw',
+        selectedIds: new Set(),
+        stagedBookIds: new Set(),
+        stagedCardsBackup: [],
+        turnUndoStack: [],
+        mustMeldCardId: null,
+        partnerDeniedTurn: -1,
+        statusText: ''
+      };
+      startRound(1);
+      settings.pull22 = prevPull;
 
-    currentRoomDoc.status = 'playing';
-    currentRoomDoc.settings = { ...settings, pull22: 'off' };
-    currentRoomDoc.rev = (currentRoomDoc.rev || 0) + 1;
-    currentRoomDoc.gameState = serializeStateForFirebase();
-    mp.lastRev = currentRoomDoc.rev;
-    gameStarted = true;
-    closeHomeOverlay();
-    renderAll();
-    try { await fbPut(mp.roomCode, currentRoomDoc); } catch (_) {}
+      currentRoomDoc.status = 'playing';
+      currentRoomDoc.settings = { ...settings, pull22: 'off' };
+      currentRoomDoc.rev = Math.max(currentRoomDoc.rev || 0, mp.lastRev || 0) + 1;
+      currentRoomDoc.gameState = serializeStateForFirebase();
+      mp.lastRev = currentRoomDoc.rev;
+      gameStarted = true;
+      closeHomeOverlay();
+      closeScoreModal();
+      renderAll();
+      await fbPut(mp.roomCode, currentRoomDoc);
+    } catch (_) {
+      showToast('Sync error starting match.');
+    } finally {
+      mp.pushing = false;
+    }
+    const curr = state.players[state.turn];
+    if (curr && !curr.isHuman && mp.isHost && !aiTimer) scheduleAI();
   }
 
   document.getElementById('homeOnlineBtn').addEventListener('click', () => { sfx.tap(); openOnlineScreen(); });
