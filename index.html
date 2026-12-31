@@ -1541,7 +1541,10 @@
             <div style="font-size:10px;font-weight:700;color:#b7d6c5;text-transform:uppercase;">Room Code</div>
             <div class="room-code-val" id="lobbyCodeVal">----</div>
           </div>
-          <button class="btn btn-ghost" id="copyCodeBtn" style="padding:7px 11px;min-height:34px;font-size:12px;">Copy</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="btn btn-ghost" id="copyCodeBtn" style="padding:7px 10px;min-height:34px;font-size:12px;">Copy Code</button>
+            <button class="btn btn-gold" id="copyInviteBtn" style="padding:7px 10px;min-height:34px;font-size:12px;">Invite Link</button>
+          </div>
         </div>
         <p style="font-size:12px;color:#b7d6c5;margin:0 0 8px;">Tap any open seat to switch teams. Unclaimed seats auto-fill with <strong>Smart AI</strong>.</p>
         <div class="seat-grid" id="lobbySeats"></div>
@@ -4132,14 +4135,17 @@
     try { await fbPut(mp.roomCode, currentRoomDoc); } catch (_) {}
   }
 
-  function openOnlineScreen() {
+  let mpDbLockedByInvite = false;
+
+  function openOnlineScreen(inviteMsg) {
     loadSavedMpPrefs();
     document.getElementById('mpNameInput').value = mp.playerName || '';
     document.getElementById('mpDbInput').value = mp.dbUrl || '';
-    document.getElementById('mpError').textContent = '';
-    if (DEFAULT_FIREBASE_URL) {
-      document.getElementById('mpDbField').style.display = 'none';
-    }
+    const errEl = document.getElementById('mpError');
+    errEl.style.color = inviteMsg ? 'var(--gold-bright)' : '';
+    errEl.textContent = inviteMsg || '';
+    const hideDb = Boolean((DEFAULT_FIREBASE_URL && DEFAULT_FIREBASE_URL.trim()) || (mpDbLockedByInvite && mp.dbUrl));
+    document.getElementById('mpDbField').style.display = hideDb ? 'none' : '';
     showHomeView('online');
   }
 
@@ -4147,6 +4153,7 @@
     const name = (document.getElementById('mpNameInput').value || '').trim() || 'Player 1';
     const dbUrl = normalizeDbUrl(DEFAULT_FIREBASE_URL || document.getElementById('mpDbInput').value);
     const err = document.getElementById('mpError');
+    err.style.color = '';
     if (!dbUrl || !dbUrl.includes('firebaseio.com') && !dbUrl.includes('firebasedatabase.app')) {
       err.textContent = 'Enter a valid Firebase Realtime Database URL first.';
       return;
@@ -4191,6 +4198,7 @@
     const dbUrl = normalizeDbUrl(DEFAULT_FIREBASE_URL || document.getElementById('mpDbInput').value);
     const code = (document.getElementById('mpCodeInput').value || '').trim().toUpperCase();
     const err = document.getElementById('mpError');
+    err.style.color = '';
     if (!dbUrl) { err.textContent = 'Enter your Firebase Realtime Database URL first.'; return; }
     if (code.length < 4) { err.textContent = 'Enter the 4-letter room code.'; return; }
     err.textContent = 'Joining room...';
@@ -4293,24 +4301,74 @@
   document.getElementById('lobbyStartBtn').addEventListener('click', () => { sfx.tap(); hostStartOnlineMatch(); });
   document.getElementById('lobbyLeaveBtn').addEventListener('click', () => { sfx.tap(); stopOnlineSync(); mp.active = false; showHomeView('menu'); });
   document.getElementById('lobbyLeaveXBtn').addEventListener('click', () => { sfx.tap(); stopOnlineSync(); mp.active = false; showHomeView('menu'); });
-  document.getElementById('copyCodeBtn').addEventListener('click', () => {
-    const code = mp.roomCode;
+  function copyTextToClipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).catch(() => {});
+      navigator.clipboard.writeText(text).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+      });
     } else {
       const ta = document.createElement('textarea');
-      ta.value = code;
+      ta.value = text;
       document.body.appendChild(ta);
       ta.select();
       try { document.execCommand('copy'); } catch (_) {}
       ta.remove();
     }
+  }
+
+  document.getElementById('copyCodeBtn').addEventListener('click', () => {
+    sfx.tap();
+    const code = mp.roomCode;
+    copyTextToClipboard(code);
     showToast(`Copied room code: ${code}`);
   });
 
-  // Initialize on Home Screen
+  document.getElementById('copyInviteBtn').addEventListener('click', () => {
+    sfx.tap();
+    const code = mp.roomCode;
+    const isHttp = window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:');
+    if (!isHttp) {
+      copyTextToClipboard(code);
+      showToast(`Copied code ${code} (host on GitHub Pages for links)`);
+      return;
+    }
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const params = new URLSearchParams();
+    params.set('room', code);
+    if (!(DEFAULT_FIREBASE_URL && DEFAULT_FIREBASE_URL.trim()) && mp.dbUrl) {
+      params.set('db', mp.dbUrl);
+    }
+    const inviteUrl = `${base}?${params.toString()}`;
+    copyTextToClipboard(inviteUrl);
+    showToast('Invite link copied! Text it to friends.');
+  });
+
+  // Initialize on Home Screen (or auto-open invited room from ?room=CODE)
   window.addEventListener('load', () => {
-    showHomeView('menu');
+    let inviteRoom = '';
+    try {
+      const params = new URLSearchParams(window.location.search || '');
+      const urlDb = params.get('db');
+      if (urlDb && !(DEFAULT_FIREBASE_URL && DEFAULT_FIREBASE_URL.trim())) {
+        mp.dbUrl = normalizeDbUrl(urlDb);
+        mpDbLockedByInvite = true;
+        saveMpPrefs();
+      }
+      const r = (params.get('room') || '').trim().toUpperCase();
+      if (/^[A-Z0-9]{4,6}$/.test(r)) inviteRoom = r;
+    } catch (_) {}
+
+    if (inviteRoom) {
+      document.getElementById('mpCodeInput').value = inviteRoom;
+      openOnlineScreen(`Invited to room ${inviteRoom} — enter your name & tap Join!`);
+    } else {
+      showHomeView('menu');
+    }
   });
 })();
 </script>
